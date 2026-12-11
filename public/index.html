@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bindles Rust — Rails ideas, Rust guarantees</title>
+  <meta name="description" content="Rust ports of Rails gems: ActiveJob and Sidekiq jobs, Flipper feature flags, and Action Mailbox inbound email. Same shape, fewer runtime surprises.">
+  <meta name="theme-color" content="#0b0d10">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Bindles Rust">
+  <meta property="og:title" content="Bindles Rust — Rails ideas, Rust guarantees">
+  <meta property="og:description" content="Rust ports of Rails gems: background jobs, feature flags and inbound email.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap row">
+    <a class="wordmark" href="/" aria-label="Bindles Rust home">
+      <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M5 9c4-3 8-3 11 0s7 3 11 0M5 16c4-3 8-3 11 0s7 3 11 0M5 23c4-3 8-3 11 0s7 3 11 0"/>
+      </svg>
+      <span>Bindles&nbsp;Rust</span>
+    </a>
+    <nav class="top" aria-label="Main">
+      <a href="/active-job">Jobs</a>
+      <a href="/toggles">Flags</a>
+      <a href="/inbound-email">Email</a>
+      <a href="/blog/">Blog</a>
+      <a class="btn small" href="https://github.com/Bindles">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow"><span class="dot"></span> Three crates · 0.1–0.2 · MIT</p>
+      <h1>Rails ideas.<br><em>Rust guarantees.</em></h1>
+      <p class="lede">
+        Rails gems work because their shapes are good: ActiveJob queues a job,
+        Flipper flips a flag, Action Mailbox turns mail into a method call.
+        These crates keep those shapes and put them under the compiler.
+      </p>
+      <div class="actions">
+        <a class="btn" href="#crates">See the crates</a>
+        <a class="btn ghost" href="/blog/why-rust-ports">Why port them?</a>
+        <a class="btn ghost" href="https://github.com/Bindles">Read the code</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="crates">
+    <div class="wrap">
+      <h2>Three pieces of a web app, taken seriously</h2>
+      <p class="sub">Each crate is usable alone. Together they cover the background half of an app: work that leaves the request, decisions made per actor, and mail that arrives from outside.</p>
+
+      <div class="cards">
+        <article class="card">
+          <div class="kicker">Jobs</div>
+          <h3><a href="/active-job">active-job</a> <span class="badge">0.1.0</span></h3>
+          <p>ActiveJob-shaped jobs on Sidekiq's Redis wire format. Enqueue, delay, retry with Sidekiq's backoff, and inspect the same keys a Ruby worker reads.</p>
+          <div class="meta">
+            <a href="https://github.com/Bindles/active-job">GitHub</a>
+            <a href="https://github.com/Bindles/active-job#readme">README</a>
+            <a href="/blog/sidekiq-wire-format">Wire format</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="kicker">Flags</div>
+          <h3><a href="/toggles">toggles</a> <span class="badge">0.2.0</span></h3>
+          <p>Flipper-shaped feature flags: a boolean, a list of actors, or a stable percentage. Memory, file, SQLite or Postgres behind one trait.</p>
+          <div class="meta">
+            <a href="https://github.com/Bindles/toggles">GitHub</a>
+            <a href="https://github.com/Bindles/toggles#readme">README</a>
+            <a href="/blog/flags-without-a-service">Post</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="kicker">Email</div>
+          <h3><a href="/inbound-email">inbound-email</a> <span class="badge">0.1.0</span></h3>
+          <p>Action Mailbox-shaped inbound email: verify a Postmark or Mailgun webhook, parse MIME, route by address, store the raw bytes, reject duplicates.</p>
+          <div class="meta">
+            <a href="https://github.com/Bindles/inbound-email">GitHub</a>
+            <a href="https://github.com/Bindles/inbound-email#readme">README</a>
+            <a href="/blog/webhook-to-inbox">Post</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>What we keep, what we drop</h2>
+      <p class="sub">The point is not to rewrite Rails. It is to keep the part that made Rails pleasant and remove the part that makes production a guess.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Keep</th><th>Drop</th></tr></thead>
+          <tbody>
+            <tr><td>The mental model: one class, one method, one queue.</td><td>Runtime method lookup and monkey patches.</td></tr>
+            <tr><td>The data model: jobs are JSON, flags are rows, mail is MIME.</td><td>A separate server for every concern.</td></tr>
+            <tr><td>The naming: <code>perform</code>, <code>enabled?</code>, mailboxes.</td><td>The assumption that every call succeeds.</td></tr>
+            <tr><td>Interop where it matters: Sidekiq keys, webhook formats.</td><td>Pretending the network is reliable.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="split">
+        <div class="callout">
+          <strong>At-least-once is the contract.</strong> A worker can die after the
+          side effect and before the acknowledgement. Every crate says so, and
+          every design choice follows from it.
+        </div>
+        <div class="callout">
+          <strong>No service to run.</strong> The default store is memory or a file.
+          Redis and SQL are options, not a second product to operate.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>A job, end to end</h2>
+      <p class="sub">One struct, one method. The same JSON a Sidekiq worker expects.</p>
+
+<pre><code><span class="c-kw">use</span> active_job::{Client, Error, Job, JobContext, MemoryBroker};
+
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+<span class="c-kw">struct</span> SendEmail { to: String }
+
+#[async_trait::async_trait]
+<span class="c-kw">impl</span> Job <span class="c-kw">for</span> SendEmail {
+    <span class="c-kw">const</span> KIND: &amp;'static str = <span class="c-str">"SendEmail"</span>;
+
+    <span class="c-kw">fn</span> queue(&amp;self) -&gt; &amp;'static str { <span class="c-str">"mailers"</span> }
+
+    <span class="c-kw">async fn</span> perform(&amp;self, ctx: &amp;JobContext) -&gt; Result&lt;(), Error&gt; {
+        println!(<span class="c-str">"sending to {} ({})"</span>, self.to, ctx.jid());
+        Ok(())
+    }
+}
+
+#[tokio::main]
+<span class="c-kw">async fn</span> main() {
+    <span class="c-kw">let</span> client = Client::new(MemoryBroker::new());
+    <span class="c-kw">let</span> jid = client.enqueue(&amp;SendEmail { to: <span class="c-str">"you@example.com"</span>.into() }).await?;
+    println!(<span class="c-str">"queued as {jid}"</span>);
+}</code></pre>
+
+      <p class="sub">Then run a worker. Add <code>active-job-redis</code> and the same job lands in Redis, in the format Sidekiq reads.</p>
+      <div class="actions">
+        <a class="btn" href="/active-job">Read the active-job page</a>
+        <a class="btn ghost" href="/blog/sidekiq-wire-format">How the wire format works</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="blog">
+    <div class="wrap">
+      <h2>Notes from the ports</h2>
+      <p class="sub">Why the ports exist, what broke, and what we chose not to copy.</p>
+
+      <ul class="post-list">
+        <li>
+          <time datetime="2026-12-11">2026-12-11</time><br>
+          <a class="title" href="/blog/why-rust-ports">Why port Rails gems to Rust at all?</a>
+          <p>The honest answer: not for speed. For the compiler, the deploy, and the ability to say no to a dependency.</p>
+        </li>
+        <li>
+          <time datetime="2026-12-11">2026-12-11</time><br>
+          <a class="title" href="/blog/sidekiq-wire-format">Sidekiq's wire format, field by field</a>
+          <p>Keys, timestamps, jids and retry backoff. Where a Rust worker and a Ruby worker can share a queue — and where they cannot yet.</p>
+        </li>
+        <li>
+          <time datetime="2026-12-11">2026-12-11</time><br>
+          <a class="title" href="/blog/flags-without-a-service">Feature flags without another service</a>
+          <p>One trait, four stores, and a percentage gate that is stable per actor.</p>
+        </li>
+        <li>
+          <time datetime="2026-12-11">2026-12-11</time><br>
+          <a class="title" href="/blog/webhook-to-inbox">From webhook to inbox</a>
+          <p>What actually arrives at a Postmark or Mailgun webhook, and the six checks that turn it into a method call.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>Use one, or all three</h2>
+      <p class="sub">The crates do not depend on each other. Add only what the app needs.</p>
+<pre><code>cargo add active-job active-job-redis
+cargo add toggles toggles-sqlx toggles-admin
+cargo add inbound-email inbound-email-axum</code></pre>
+      <div class="actions">
+        <a class="btn" href="https://github.com/Bindles">Browse on GitHub</a>
+        <a class="btn ghost" href="/blog/">Read the blog</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap row">
+    <span>© 2026 Bindles. MIT licensed. Built in Rust.</span>
+    <span>
+      <a href="https://github.com/Bindles/active-job">active-job</a> ·
+      <a href="https://github.com/Bindles/toggles">toggles</a> ·
+      <a href="https://github.com/Bindles/inbound-email">inbound-email</a>
+    </span>
+  </div>
+</footer>
+</body>
+</html>

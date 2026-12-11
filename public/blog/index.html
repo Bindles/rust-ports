@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blog — Bindles Rust</title>
+  <meta name="description" content="Notes on porting Rails gems to Rust: why the ports exist, how Sidekiq's wire format works, feature flags without a service, and inbound email.">
+  <meta name="theme-color" content="#0b0d10">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap row">
+    <a class="wordmark" href="/" aria-label="Bindles Rust home">
+      <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M5 9c4-3 8-3 11 0s7 3 11 0M5 16c4-3 8-3 11 0s7 3 11 0M5 23c4-3 8-3 11 0s7 3 11 0"/>
+      </svg>
+      <span>Bindles&nbsp;Rust</span>
+    </a>
+    <nav class="top" aria-label="Main">
+      <a href="/active-job">Jobs</a>
+      <a href="/toggles">Flags</a>
+      <a href="/inbound-email">Email</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <a class="btn small" href="https://github.com/Bindles">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow"><span class="dot"></span> Notes from the ports</p>
+      <h1>What we kept.<br><em>What we dropped.</em></h1>
+      <p class="lede">Four posts about the work: the reason for the ports, the details of Sidekiq's queue, flags that need no service, and the path from an email webhook to a method call.</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <ul class="post-list">
+        <li>
+          <time datetime="2026-12-11">2026-12-11</time><br>
+          <a class="title" href="/blog/why-rust-ports">Why port Rails gems to Rust at all?</a>
+          <p>The case is not raw speed. It is the compiler, a single binary, and the freedom to stop at a dependency you can read.</p>
+        </li>
+        <li>
+          <time datetime="2026-12-11">2026-12-11</time><br>
+          <a class="title" href="/blog/sidekiq-wire-format">Sidekiq's wire format, field by field</a>
+          <p>Keys, JSON, jids and backoff — plus the places where a Rust worker and a Ruby worker still disagree.</p>
+        </li>
+        <li>
+          <time datetime="2026-12-11">2026-12-11</time><br>
+          <a class="title" href="/blog/flags-without-a-service">Feature flags without another service</a>
+          <p>Three gates, four stores, and why a hidden route should answer 404.</p>
+        </li>
+        <li>
+          <time datetime="2026-12-11">2026-12-11</time><br>
+          <a class="title" href="/blog/webhook-to-inbox">From webhook to inbox</a>
+          <p>What a mail provider actually posts, and the six checks between the request and your code.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap row">
+    <span>© 2026 Bindles. MIT licensed.</span>
+    <span><a href="/">Home</a> · <a href="https://github.com/Bindles">GitHub</a></span>
+  </div>
+</footer>
+</body>
+</html>
