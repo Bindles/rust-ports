@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Feature flags without another service — Bindles Rust</title>
-  <meta name="description" content="Three gates, four stores, and why a hidden route should answer 404. The design of toggles, a Flipper-shaped flag crate for Rust.">
+  <title>toggles: how it works, and why — Bindles Rust</title>
+  <meta name="description" content="How toggles works: three gates, a stable percentage, one store trait, four stores, and why a hidden route should answer 404.">
   <meta name="theme-color" content="#0b0d10">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
@@ -24,6 +24,7 @@
       <a href="/toggles">Flags</a>
       <a href="/inbound-email">Email</a>
       <a href="/blog/">Blog</a>
+      <a href="/docs/">Docs</a>
       <a class="btn small" href="https://github.com/Bindles/toggles">GitHub</a>
     </nav>
   </div>
@@ -32,8 +33,8 @@
 <main id="main">
   <article class="post">
     <p class="meta">2026-12-11 · 5 min read</p>
-    <h1>Feature flags without another service</h1>
-    <p class="sub">Most apps need three gates and a place to put them. That is not a company.</p>
+    <h1>toggles: how it works, and why</h1>
+    <p class="sub">Three gates, one store trait, and the same answer for the same actor.</p>
 
     <p>
       A feature flag service is a database with a UI and a pricing page. If your
@@ -55,6 +56,23 @@
       stays in the cohort or stays out.
     </p>
 
+    <h2>How one check runs</h2>
+    <p>
+      A flag is a small struct with three fields: a boolean, a set of actor ids
+      and an optional percentage. A check asks them in order. The boolean wins
+      for everyone. An anonymous check stops as false unless the boolean was on.
+      Then the actor list. Then the percentage.
+    </p>
+    <p>
+      The percentage uses FNV-1a over <code>flag:actor</code>, reduced to a
+      bucket from 0 to 99. FNV-1a is fixed, unlike Rust's
+      <code>DefaultHasher</code>, so two processes agree without shared state.
+      The flag is on when the bucket is below the percentage. Raising the
+      percentage only adds actors; it never removes one that was already in.
+      A different flag gives a different bucket, so rollout cohorts do not
+      silently line up.
+    </p>
+
     <h2>The store is a trait</h2>
 <pre><code><span class="c-kw">pub trait</span> Store {
     <span class="c-kw">async fn</span> gates(&amp;self, flag: &amp;str) -&gt; Result&lt;Vec&lt;Gate&gt;, Error&gt;;
@@ -67,6 +85,20 @@
       atomically; the SQL store gives SQLite and Postgres; the cached wrapper
       adds a TTL in front of any of them. If you use another database, you
       write four methods and keep every call site.
+    </p>
+
+    <h2>What a flip costs</h2>
+    <p>
+      Each check reads the gates for that one flag from the store. There is no
+      background watcher and no push channel. On a busy route, wrap the store in
+      <code>Cached</code>: it holds the gates for 30 seconds by default, or for
+      the TTL you pass. That is the trade: one read per TTL, and a flip can take
+      that long to reach every process.
+    </p>
+    <p>
+      The axum guard uses the same call and answers <code>404</code> when the
+      flag is off. The core crate does not know what a request is, so a worker
+      or a CLI can ask the same question.
     </p>
 
     <h2>A hidden route should look hidden</h2>

@@ -29,6 +29,7 @@
       <a href="/toggles">Flags</a>
       <a href="/inbound-email">Email</a>
       <a href="/blog/">Blog</a>
+      <a href="/docs/">Docs</a>
       <a class="btn small" href="https://github.com/Bindles">GitHub</a>
     </nav>
   </div>
@@ -46,8 +47,8 @@
       </p>
       <div class="actions">
         <a class="btn" href="#crates">See the crates</a>
+        <a class="btn ghost" href="/docs/">Docs</a>
         <a class="btn ghost" href="/blog/why-rust-ports">Why port them?</a>
-        <a class="btn ghost" href="https://github.com/Bindles">Read the code</a>
       </div>
     </div>
   </section>
@@ -74,9 +75,9 @@
           <h3><a href="/toggles">toggles</a> <span class="badge">0.2.0</span></h3>
           <p>Flipper-shaped feature flags: a boolean, a list of actors, or a stable percentage. Memory, file, SQLite or Postgres behind one trait.</p>
           <div class="meta">
+            <a href="/docs/toggles">Docs</a>
             <a href="https://github.com/Bindles/toggles">GitHub</a>
-            <a href="https://github.com/Bindles/toggles#readme">README</a>
-            <a href="/blog/flags-without-a-service">Post</a>
+            <a href="/blog/flags-without-a-service">How and why</a>
           </div>
         </article>
 
@@ -85,9 +86,9 @@
           <h3><a href="/inbound-email">inbound-email</a> <span class="badge">0.1.0</span></h3>
           <p>Action Mailbox-shaped inbound email: verify a Postmark or Mailgun webhook, parse MIME, route by address, store the raw bytes, reject duplicates.</p>
           <div class="meta">
+            <a href="/docs/inbound-email">Docs</a>
             <a href="https://github.com/Bindles/inbound-email">GitHub</a>
-            <a href="https://github.com/Bindles/inbound-email#readme">README</a>
-            <a href="/blog/webhook-to-inbox">Post</a>
+            <a href="/blog/webhook-to-inbox">How and why</a>
           </div>
         </article>
       </div>
@@ -180,13 +181,13 @@
         </li>
         <li>
           <time datetime="2026-12-11">2026-12-11</time><br>
-          <a class="title" href="/blog/flags-without-a-service">Feature flags without another service</a>
-          <p>One trait, four stores, and a percentage gate that is stable per actor.</p>
+          <a class="title" href="/blog/flags-without-a-service">toggles: how it works, and why</a>
+          <p>Three gates, four stores, and how a percentage stays stable for one actor.</p>
         </li>
         <li>
           <time datetime="2026-12-11">2026-12-11</time><br>
-          <a class="title" href="/blog/webhook-to-inbox">From webhook to inbox</a>
-          <p>What actually arrives at a Postmark or Mailgun webhook, and the six checks that turn it into a method call.</p>
+          <a class="title" href="/blog/webhook-to-inbox">inbound-email: how it works, and why</a>
+          <p>The four types, the six checks, and what a mail provider actually posts.</p>
         </li>
       </ul>
     </div>
@@ -200,7 +201,8 @@
 cargo add toggles toggles-sqlx toggles-admin
 cargo add inbound-email inbound-email-axum</code></pre>
       <div class="actions">
-        <a class="btn" href="https://github.com/Bindles">Browse on GitHub</a>
+        <a class="btn" href="/docs/">Read the docs</a>
+        <a class="btn ghost" href="https://github.com/Bindles">Browse on GitHub</a>
         <a class="btn ghost" href="/blog/">Read the blog</a>
       </div>
     </div>

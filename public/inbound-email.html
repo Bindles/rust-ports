@@ -26,6 +26,7 @@
       <a href="/toggles">Flags</a>
       <a href="/inbound-email" aria-current="page">Email</a>
       <a href="/blog/">Blog</a>
+      <a href="/docs/">Docs</a>
       <a class="btn small" href="https://github.com/Bindles/inbound-email">GitHub</a>
     </nav>
   </div>
@@ -42,8 +43,9 @@
         and calls your mailbox. Duplicates are rejected by content.
       </p>
       <div class="actions">
-        <a class="btn" href="https://github.com/Bindles/inbound-email">Source and README</a>
-        <a class="btn ghost" href="/blog/webhook-to-inbox">How it works</a>
+        <a class="btn" href="/docs/inbound-email">Read the docs</a>
+        <a class="btn ghost" href="https://github.com/Bindles/inbound-email">Source and README</a>
+        <a class="btn ghost" href="/blog/webhook-to-inbox">How and why</a>
       </div>
     </div>
   </section>
@@ -112,8 +114,9 @@
     .provider(Postmark::basic(<span class="c-str">"inbound"</span>, <span class="c-str">"secret"</span>))
     .router();   <span class="c-com">// POST /inbound/{provider}, GET /inbound/health</span></code></pre>
       <div class="actions">
-        <a class="btn" href="https://github.com/Bindles/inbound-email">Get the code</a>
-        <a class="btn ghost" href="/blog/webhook-to-inbox">Read the post</a>
+        <a class="btn" href="/docs/inbound-email">Read the docs</a>
+        <a class="btn ghost" href="https://github.com/Bindles/inbound-email">Get the code</a>
+        <a class="btn ghost" href="/blog/webhook-to-inbox">How and why</a>
       </div>
     </div>
   </section>
@@ -122,7 +125,8 @@
 <footer class="site-footer">
   <div class="wrap row">
     <span>© 2026 Bindles. MIT licensed.</span>
-    <span><a href="/">Home</a> · <a href="/blog/">Blog</a></span>
+    <span><a href="/">Home</a> · <a href="/blog/">Blog</a>
+      <a href="/docs/">Docs</a></span>
   </div>
 </footer>
 </body>

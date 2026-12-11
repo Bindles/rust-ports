@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Docs — Bindles Rust</title>
+  <meta name="description" content="Guides for toggles, the feature flag crate, and inbound-email, the Action Mailbox-shaped inbound mail crate. Install, configure, and operate both.">
+  <meta name="theme-color" content="#0b0d10">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap row">
+    <a class="wordmark" href="/" aria-label="Bindles Rust home">
+      <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M5 9c4-3 8-3 11 0s7 3 11 0M5 16c4-3 8-3 11 0s7 3 11 0M5 23c4-3 8-3 11 0s7 3 11 0"/>
+      </svg>
+      <span>Bindles&nbsp;Rust</span>
+    </a>
+    <nav class="top" aria-label="Main">
+      <a href="/active-job">Jobs</a>
+      <a href="/toggles">Flags</a>
+      <a href="/inbound-email">Email</a>
+      <a href="/blog/">Blog</a>
+      <a href="/docs/" aria-current="page">Docs</a>
+      <a class="btn small" href="https://github.com/Bindles">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow"><span class="dot"></span> Guides · v0.2.0 and v0.1.0</p>
+      <h1>Docs that match<br><em>the code.</em></h1>
+      <p class="lede">
+        Two guides: one for feature flags, one for inbound email. Each starts
+        with a working example and ends with the limits, so you know what you
+        are adding before you add it.
+      </p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="cards">
+        <article class="card">
+          <div class="kicker">Flags</div>
+          <h3><a href="/docs/toggles">toggles</a> <span class="badge">0.2.0</span></h3>
+          <p>Gates, stores, the axum guard, the admin API and the numbers behind a stable percentage rollout.</p>
+          <div class="meta">
+            <a href="/docs/toggles">Read the guide</a>
+            <a href="https://github.com/Bindles/toggles">Source</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="kicker">Email</div>
+          <h3><a href="/docs/inbound-email">inbound-email</a> <span class="badge">0.1.0</span></h3>
+          <p>Webhook verification, MIME parsing, address routes, storage and the exact status code for each failure.</p>
+          <div class="meta">
+            <a href="/docs/inbound-email">Read the guide</a>
+            <a href="https://github.com/Bindles/inbound-email">Source</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="kicker">Jobs</div>
+          <h3>active-job <span class="badge">0.1.0</span></h3>
+          <p>Not in this docs set yet. The README covers the job trait, retries, the Redis keys and the dashboard.</p>
+          <div class="meta">
+            <a href="https://github.com/Bindles/active-job#readme">README</a>
+            <a href="/active-job">Overview</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>How to read a guide</h2>
+      <p class="sub">Each guide follows the same order: install, a small working example, the parts you can change, then the limits. It is a reference, not a tour.</p>
+      <ul>
+        <li><strong>Install</strong> names every crate you may need, so a feature is not hidden behind a missing dependency.</li>
+        <li><strong>Quick start</strong> is the smallest code that compiles and answers the main question.</li>
+        <li><strong>Configuration</strong> lists types, defaults and the store or provider seam.</li>
+        <li><strong>Limits</strong> says what the crate does not do. Read it before you design around it.</li>
+      </ul>
+      <div class="callout" style="margin-top:1.4rem">
+        <strong>The README is the source of truth.</strong> These pages explain the
+        same API. When they disagree, the code and the README win.
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap row">
+    <span>© 2026 Bindles. MIT licensed.</span>
+    <span><a href="/">Home</a> · <a href="/blog/">Blog</a> · <a href="/docs/">Docs</a></span>
+  </div>
+</footer>
+</body>
+</html>

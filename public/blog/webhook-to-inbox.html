@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>From webhook to inbox — Bindles Rust</title>
-  <meta name="description" content="What a Postmark or Mailgun inbound webhook contains, how to verify it, and the six checks that turn a request into a mailbox method call in Rust.">
+  <title>inbound-email: how it works, and why — Bindles Rust</title>
+  <meta name="description" content="How inbound-email works: four types, six checks from webhook to mailbox, provider verification, limits and storage. A small Action Mailbox for Rust.">
   <meta name="theme-color" content="#0b0d10">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
@@ -24,6 +24,7 @@
       <a href="/toggles">Flags</a>
       <a href="/inbound-email">Email</a>
       <a href="/blog/">Blog</a>
+      <a href="/docs/">Docs</a>
       <a class="btn small" href="https://github.com/Bindles/inbound-email">GitHub</a>
     </nav>
   </div>
@@ -32,14 +33,27 @@
 <main id="main">
   <article class="post">
     <p class="meta">2026-12-11 · 6 min read</p>
-    <h1>From webhook to inbox</h1>
-    <p class="sub">The mail server is someone else's. The parsing, the dedupe and the method call are yours.</p>
+    <h1>inbound-email: how it works, and why</h1>
+    <p class="sub">The mail server is someone else's. The four types are yours.</p>
 
     <p>
       Inbound email looks like magic until you see the seam. A provider receives
       the SMTP conversation, stores the message, and posts a webhook to your
       app. Everything after that is normal web work: check the request, parse a
       body, write a row, call a function.
+    </p>
+
+    <h2>The four types</h2>
+    <ul>
+      <li><strong>Provider.</strong> Knows one webhook shape: how to verify it and how to turn the body into an <code>Email</code>. Postmark and Mailgun are in 0.1.0.</li>
+      <li><strong>Router.</strong> Maps a recipient address to a mailbox. It scores patterns, so an exact address beats a wildcard.</li>
+      <li><strong>Mailbox.</strong> Your code. One name, one <code>receive</code> method.</li>
+      <li><strong>Storage.</strong> Keeps the raw bytes and the parsed copy. Two async methods; swap in S3 later.</li>
+    </ul>
+    <p>
+      The axum crate binds them: a provider registry, a body cap and the two
+      routes. The core crate has no web dependency, so the parser and router
+      can run in a test or a worker.
     </p>
 
     <h2>What actually arrives</h2>
@@ -61,6 +75,15 @@
       <li><strong>Route and dispatch.</strong> Match the recipient to a mailbox and call it. Accepted work is <code>202</code>.</li>
     </ol>
 
+    <h2>What the limits protect</h2>
+    <p>
+      The default body cap is 25 MiB, the attachment cap is 20, and the oldest
+      accepted Mailgun timestamp is 300 seconds. All three are fields on
+      <code>Limits</code>, set before the router is built. The body cap is also
+      the axum body limit, so an oversized request is refused before the MIME
+      parser allocates. A mail with too many attachments answers <code>413</code>.
+    </p>
+
     <h2>Why dedupe by content</h2>
     <p>
       Providers retry. A retry after a timeout can deliver the same message
@@ -68,6 +91,22 @@
       customer. A hash of the raw bytes is the cheapest identity that does not
       depend on a provider id. The disk store creates the <code>.eml</code>
       with <code>create_new</code>, so two processes cannot both win the race.
+    </p>
+
+    <h2>Why the token is remembered</h2>
+    <p>
+      Mailgun signs <code>timestamp + token</code> with HMAC-SHA256. A valid
+      signature alone is not enough: someone can replay the same request. The
+      token is therefore accepted once per process, remembered in a
+      100,000-entry LRU for ten minutes, and a timestamp older than
+      <code>max_age</code> is refused as stale. The cache is in memory, not
+      shared, so a multi-instance deploy with strict one-use rules needs a
+      shared store. That gap is in the README.
+    </p>
+    <p>
+      Postmark is different. Its inbound webhooks use HTTP Basic auth, so
+      <code>Postmark::basic</code> is the mode for a real webhook.
+      <code>Postmark::new</code> keeps the signed-header mode.
     </p>
 
     <h2>Routing is a score, not a switch</h2>
