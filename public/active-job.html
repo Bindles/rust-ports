@@ -151,7 +151,6 @@
       <h2>Honest edges in 0.1.0</h2>
       <ul>
         <li>One argument per job. A payload with more args goes to <code>dead</code> instead of running the wrong one.</li>
-        <li><code>retry_count</code> starts at 1 after the first failure; Sidekiq writes 0. The wait is unchanged.</li>
         <li>Integer millisecond timestamps only; older float timestamps are rejected.</li>
         <li>Retry and delete in the Redis store re-encode the payload, so a Ruby-written job with a different key order can miss its <code>ZREM</code>.</li>
         <li>Promotion removes from the zset before the list push; a crash in between loses that job.</li>

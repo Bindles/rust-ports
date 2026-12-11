@@ -95,9 +95,9 @@
 
     <h2>The backoff</h2>
     <p>Sidekiq's delay for attempt <code>n</code> is:</p>
-<pre><code>n^4 + 15 + rand(0..10) * (n + 1)   seconds</code></pre>
+<pre><code>n^4 + 15 + rand(10 * (n + 1))   seconds</code></pre>
     <p>
-      The first retry is roughly 16 to 26 seconds later. The curve grows fast:
+      The first retry is roughly 15 to 24 seconds later. The curve grows fast:
       attempt 5 waits about 20 minutes, attempt 10 more than a day. The cap in
       <code>active-job</code> is one hour, which keeps the scheduler's set
       small on a busy queue.
@@ -112,10 +112,9 @@
     <h2>Where the two sides still disagree</h2>
     <p>
       The format is shared; the details are not all. The current Rust port has
-      four known edges, written in its README:
+      three known edges, written in its README:
     </p>
     <ul>
-      <li><code>retry_count</code> starts at 1 after the first failure. Sidekiq writes 0. The wait is the same, but a job that crosses over looks one attempt older.</li>
       <li>Timestamps must be integers. Older clients wrote floats.</li>
       <li>Retry and delete re-encode the job, so a Ruby-written payload with a different key order can miss its <code>ZREM</code>.</li>
       <li>Promotion removes from the sorted set before it pushes to the list. A crash between the two loses that job; the contract is still at-least-once for everything else.</li>
