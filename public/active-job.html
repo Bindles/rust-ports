@@ -152,7 +152,6 @@
       <ul>
         <li>One argument per job. A payload with more args goes to <code>dead</code> instead of running the wrong one.</li>
         <li>Integer millisecond timestamps only; older float timestamps are rejected.</li>
-        <li>Retry and delete in the Redis store re-encode the payload, so a Ruby-written job with a different key order can miss its <code>ZREM</code>.</li>
         <li>Promotion removes from the zset before the list push; a crash in between loses that job.</li>
         <li>Ruby ActiveJob wrapper payloads are not read. A job here is <code>class</code> plus one serialized argument.</li>
       </ul>
