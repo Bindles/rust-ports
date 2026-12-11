@@ -41,6 +41,16 @@
       <a href="/docs/inbound-email">inbound-email</a> ·
       <a href="/docs/">all guides</a>
     </p>
+    <p class="sub" style="font-size:.9rem">
+      On this page: <a href="#install">Install</a> ·
+      <a href="#quick-start">Quick start</a> ·
+      <a href="#gates">Gates</a> ·
+      <a href="#stores">Stores</a> ·
+      <a href="#axum">axum</a> ·
+      <a href="#admin">Admin</a> ·
+      <a href="#iron">iron</a> ·
+      <a href="#limits">Limits</a>
+    </p>
 
     <h2 id="install">Install</h2>
 <pre><code>cargo add toggles
@@ -103,8 +113,9 @@ cargo add toggles-admin     # JSON admin API</code></pre>
       that was already in.
     </p>
     <p>
-      A different flag gives a different bucket for the same actor. A user in
-      10% of <code>checkout</code> is not automatically in 10% of
+      The flag name is part of the hash, so each flag gets an independent
+      bucket. Collisions are possible, but a 10% rollout of
+      <code>checkout</code> does not put the same tenth of users into
       <code>search</code>.
     </p>
 
@@ -186,10 +197,12 @@ store.migrate().await?;                     <span class="c-com">// safe to run t
       </table>
     </div>
     <p>
-      Every route needs <code>Authorization: Bearer &lt;token&gt;</code>. Unknown
-      flag: <code>404</code>. Bad percentage: <code>422</code>. Missing or wrong
-      token: <code>401</code>. <code>Auth::Open</code> exists, but it logs a
-      warning when the admin is built.
+      Every route needs <code>Authorization: Bearer &lt;token&gt;</code>. GET and
+      PUT answer <code>404</code> for an unknown flag. DELETE always answers
+      <code>204</code>, so removing a flag twice is safe. A bad percentage is
+      <code>422</code>; a missing or wrong token is <code>401</code>.
+      <code>Auth::Open</code> exists, but it logs a warning when the admin is
+      built.
     </p>
 
     <h2 id="iron">iron</h2>
@@ -210,8 +223,8 @@ store.migrate().await?;                     <span class="c-com">// safe to run t
     </ul>
 
     <p class="sub" style="margin-top:2rem">
-      Status: 0.2.0. 55 tests plus doc tests. Format and clippy clean. MIT.
-      The README has the same rules; the source is the final word.
+      Status: 0.2.0. 47 tests, doc tests included. Format and clippy clean.
+      MIT. The README has the same rules; the source is the final word.
     </p>
 
     <hr>

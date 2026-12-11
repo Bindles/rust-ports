@@ -69,8 +69,9 @@
       <code>DefaultHasher</code>, so two processes agree without shared state.
       The flag is on when the bucket is below the percentage. Raising the
       percentage only adds actors; it never removes one that was already in.
-      A different flag gives a different bucket, so rollout cohorts do not
-      silently line up.
+      The flag name is part of the hash, so each flag gets an independent
+      bucket. A collision is possible, but the cohorts do not line up by
+      construction.
     </p>
 
     <h2>The store is a trait</h2>

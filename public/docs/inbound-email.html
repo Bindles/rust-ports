@@ -41,13 +41,31 @@
       <a href="/docs/inbound-email" aria-current="page">inbound-email</a> ·
       <a href="/docs/">all guides</a>
     </p>
+    <p class="sub" style="font-size:.9rem">
+      On this page: <a href="#install">Install</a> ·
+      <a href="#quick-start">Quick start</a> ·
+      <a href="#flow">Request flow</a> ·
+      <a href="#routes">Routes</a> ·
+      <a href="#limits">Limits</a> ·
+      <a href="#providers">Providers</a> ·
+      <a href="#storage">Storage</a> ·
+      <a href="#axum">axum</a> ·
+      <a href="#security">Security</a> ·
+      <a href="#not-yet">Not yet</a>
+    </p>
 
     <h2 id="install">Install</h2>
-<pre><code>cargo add inbound-email
+<pre><code>cargo add inbound-email --features postmark,mailgun
 cargo add inbound-email-axum   # POST /inbound/{provider}</code></pre>
     <p>
       The core crate parses, routes and stores. The axum crate adds the HTTP
       handler and the provider registry. Both are needed for a web app.
+    </p>
+    <p>
+      <strong>The providers are behind features.</strong> The default feature
+      set is empty; enable the ones you use, or their types are not compiled in
+      and the route answers <code>404</code>. The axum crate does not turn them
+      on for you.
     </p>
 
     <h2 id="quick-start">Quick start</h2>
@@ -214,7 +232,8 @@ Mailgun::new(<span class="c-str">"webhook-signing-key"</span>)</code></pre>
     </ul>
 
     <p class="sub" style="margin-top:2rem">
-      Status: 0.1.0. 54 tests. Format and clippy clean. MIT. The README draws the
+      Status: 0.1.0. 54 tests with <code>--all-features</code>, because the
+      providers are gated. Format and clippy clean. MIT. The README draws the
       same lines.
     </p>
 
