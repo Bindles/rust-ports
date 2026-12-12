@@ -56,11 +56,15 @@
     </p>
 
     <h2 id="install">Install</h2>
-<pre><code>cargo add inbound-email --features postmark,mailgun
-cargo add inbound-email-axum   # POST /inbound/{provider}</code></pre>
+<pre><code>[dependencies]
+inbound-email = { git = "https://github.com/Bindles/inbound-email", features = ["postmark"] }
+inbound-email-axum = { git = "https://github.com/Bindles/inbound-email" }
+axum = "0.8"
+futures = "0.3"</code></pre>
     <p>
-      The core crate parses, routes and stores. The axum crate adds the HTTP
-      handler and the provider registry. Both are needed for a web app.
+      Nothing is on crates.io yet, so use the git dependencies. The core crate
+      parses, routes and stores. The axum crate adds the HTTP handler and the
+      provider registry. Both are needed for a web app.
     </p>
     <p>
       <strong>The providers are behind features.</strong> The default feature

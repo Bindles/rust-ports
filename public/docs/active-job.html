@@ -62,16 +62,19 @@
     </p>
 
     <h2 id="install">Install</h2>
-<pre><code>cargo add active-job
-cargo add active-job-redis    # Sidekiq's Redis keys
-cargo add active-job-axum     # dashboard, optional
-cargo add tokio --features rt-multi-thread,macros
-cargo add async-trait
-cargo add serde --features derive
-cargo add time tokio-util</code></pre>
+<pre><code>[dependencies]
+active-job = { git = "https://github.com/Bindles/active-job" }
+active-job-redis = { git = "https://github.com/Bindles/active-job" }
+active-job-axum = { git = "https://github.com/Bindles/active-job" }   # optional
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+async-trait = "0.1"
+serde = { version = "1", features = ["derive"] }
+time = "0.3"
+tokio-util = "0.7"</code></pre>
     <p>
-      The core crate has no store. <code>MemoryBroker</code> is enough for a
-      test; <code>RedisStore</code> is the production choice. MSRV is 1.89.
+      The crates are not on crates.io yet, so these are git dependencies. The
+      core crate has no store. <code>MemoryBroker</code> is enough for a test;
+      <code>RedisStore</code> is the production choice. MSRV is 1.89.
     </p>
 
     <h2 id="quick-start">Quick start</h2>

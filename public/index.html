@@ -203,9 +203,11 @@
     <div class="wrap">
       <h2>Use one, or all three</h2>
       <p class="sub">The crates do not depend on each other. Add only what the app needs.</p>
-<pre><code>cargo add active-job active-job-redis
-cargo add toggles toggles-sqlx toggles-admin
-cargo add inbound-email inbound-email-axum</code></pre>
+<pre><code>active-job = { git = "https://github.com/Bindles/active-job" }
+toggles = { git = "https://github.com/Bindles/toggles" }
+inbound-email = { git = "https://github.com/Bindles/inbound-email" }</code></pre>
+      <p class="sub">Nothing is on crates.io yet; add the git dependencies to
+      <code>Cargo.toml</code>.</p>
       <div class="actions">
         <a class="btn" href="/docs/">Read the docs</a>
         <a class="btn ghost" href="https://github.com/Bindles">Browse on GitHub</a>

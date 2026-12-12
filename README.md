@@ -54,11 +54,8 @@ python -m http.server 8000
 Then open <http://127.0.0.1:8000>. Absolute paths (`/style.css`) need a server;
 a direct `file://` open will miss the stylesheet.
 
-A built-in alternative:
-
-```sh
-bun --bun serve public
-```
+Any static server works. The only requirement is that `/style.css` resolves
+from the site root.
 
 ## Checks
 

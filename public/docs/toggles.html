@@ -54,13 +54,15 @@
     </p>
 
     <h2 id="install">Install</h2>
-<pre><code>cargo add toggles
-cargo add toggles-axum      # the axum guard
-cargo add toggles-sqlx      # SQLite or Postgres
-cargo add toggles-admin     # JSON admin API</code></pre>
+<pre><code>[dependencies]
+toggles = { git = "https://github.com/Bindles/toggles" }
+toggles-axum = { git = "https://github.com/Bindles/toggles" }    # the axum guard
+toggles-sqlx = { git = "https://github.com/Bindles/toggles" }    # SQLite or Postgres
+toggles-admin = { git = "https://github.com/Bindles/toggles" }   # JSON admin API</code></pre>
     <p>
-      The core crate has no web dependency. Add only the pieces the app needs.
-      The iron adapter lives in the repository and is not published.
+      Nothing is on crates.io yet, so use the git dependencies. The core crate
+      has no web dependency; add only the pieces the app needs. The iron
+      adapter lives in the same repository.
     </p>
 
     <h2 id="quick-start">Quick start</h2>
