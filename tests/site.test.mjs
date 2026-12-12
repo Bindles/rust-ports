@@ -8,11 +8,13 @@ const pages = [
   "/toggles",
   "/inbound-email",
   "/blog/",
+  "/blog/rust-ports-launch",
   "/blog/why-rust-ports",
   "/blog/sidekiq-wire-format",
   "/blog/flags-without-a-service",
   "/blog/webhook-to-inbox",
   "/docs/",
+  "/docs/active-job",
   "/docs/toggles",
   "/docs/inbound-email",
 ];
@@ -34,8 +36,8 @@ for (const page of pages) {
   });
 }
 
-test("the two guides keep their table of contents", async () => {
-  for (const page of ["/docs/toggles", "/docs/inbound-email"]) {
+test("the guides keep their table of contents", async () => {
+  for (const page of ["/docs/active-job", "/docs/toggles", "/docs/inbound-email"]) {
     const html = await readFile(fileFor(page), "utf8");
     expect(html).toContain("On this page:");
   }
