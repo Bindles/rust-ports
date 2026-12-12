@@ -5,6 +5,8 @@
 The public site for three Rust crates: `active-job`, `toggles` and
 `inbound-email`. Static HTML and CSS, no build step, no JavaScript.
 
+Part of [#rustports](https://github.com/Bindles/bindles#rust-ports-rustports).
+
 Live: <https://bindles-rust-ports-qr8ppo.freebuff.site>
 
 ## Files
