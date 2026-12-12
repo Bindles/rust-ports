@@ -1,5 +1,7 @@
 # Bindles Rust ports — website
 
+[![CI](https://github.com/Bindles/rust-ports/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bindles/rust-ports/actions/workflows/ci.yml)
+
 The public site for three Rust crates: `active-job`, `toggles` and
 `inbound-email`. Static HTML and CSS, no build step, no JavaScript.
 
@@ -25,10 +27,13 @@ check-links.mjs               internal link check
 ## Checks
 
 ```sh
+bun test
 bun check-links.mjs
 ```
 
-Serves nothing and needs no install. It fails on a missing page or asset.
+`bun test` reads every page and checks for a title, the stylesheet, a footer and
+an active docs link. `check-links.mjs` fails on a missing page or asset. CI runs
+both on every push.
 
 ## Deploy
 
