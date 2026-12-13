@@ -14,6 +14,7 @@ const pages = [
   "/blog/sidekiq-wire-format",
   "/blog/flags-without-a-service",
   "/blog/webhook-to-inbox",
+  "/blog/go-auth-port",
   "/docs/",
   "/docs/active-job",
   "/docs/toggles",

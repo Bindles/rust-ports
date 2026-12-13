@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Blog — Bindles Rust</title>
-  <meta name="description" content="Notes on porting Rails gems to Rust: why the ports exist, how Sidekiq's wire format works, feature flags without a service, and inbound email.">
+  <meta name="description" content="Notes on porting Rails gems to Rust: why the ports exist, how Sidekiq's wire format works, feature flags without a service, inbound email, and the Go auth port.">
   <meta name="theme-color" content="#0b0d10">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
@@ -35,13 +35,18 @@
     <div class="wrap">
       <p class="eyebrow"><span class="dot"></span> Notes from the ports</p>
       <h1>What we kept.<br><em>What we dropped.</em></h1>
-      <p class="lede">Five posts about the work: the first finished set, the reason for the ports, the details of Sidekiq's queue, flags that need no service, and the path from an email webhook to a method call.</p>
+      <p class="lede">Six posts about the work: the first finished set, the reason for the ports, Sidekiq's queue, flags without a service, an email webhook turned into a method call, and the Go twin of the auth layer.</p>
     </div>
   </section>
 
   <section class="band">
     <div class="wrap">
       <ul class="post-list">
+        <li>
+          <time datetime="2026-12-13">2026-12-13</time><br>
+          <a class="title" href="/blog/go-auth-port">The auth port that is not Rust</a>
+          <p>A second implementation of the same auth contract, in net/http.</p>
+        </li>
         <li>
           <time datetime="2026-12-12">2026-12-12</time><br>
           <a class="title" href="/blog/rust-ports-launch">Three Rails gems, now in Rust</a>
