@@ -1,0 +1,24 @@
+name: site go port
+
+# One-shot: the file API writes whole files, so this workflow inserts the Go
+# auth port section and commits it. Removed in the next commit.
+on:
+  push:
+    paths:
+      - .github/workflows/site-go.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/site-go.py
+      - run: |
+          git config user.name bindles
+          git config user.email bindles@users.noreply.github.com
+          git add public/index.html README.md
+          git commit -m "List the Go auth port on the ports page"
+          git push origin HEAD:main
