@@ -22,7 +22,11 @@ Part of [#rustports](https://github.com/Bindles/bindles#rust-ports-rustports).
 
 ## Live site
 
-<https://bindles-rust-ports-qr8ppo.freebuff.site>
+<https://rust-ports-bnb0zs.freebuff.site>
+
+The earlier copy, <https://bindles-rust-ports-qr8ppo.freebuff.site>, is served
+from another account and still shows the older pages. Both are listed for now
+and the addresses are fixed later.
 
 | Path | Page |
 |---|---|
