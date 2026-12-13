@@ -3,7 +3,8 @@
 [![CI](https://github.com/Bindles/rust-ports/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bindles/rust-ports/actions/workflows/ci.yml)
 
 The public site for four Rust crates: `active-job`, `toggles`,
-`inbound-email` and `fictory`. Static HTML and CSS. No build step, no JavaScript, no
+`inbound-email` and `fictory`, plus one port that is not a crate: the Go
+`ironauth` module. Static HTML and CSS. No build step, no JavaScript, no
 tracking, no external assets.
 
 Part of [#rustports](https://github.com/Bindles/bindles#rust-ports-rustports).
@@ -25,7 +26,7 @@ Part of [#rustports](https://github.com/Bindles/bindles#rust-ports-rustports).
 
 | Path | Page |
 |---|---|
-| `/` | Landing page: the four crates, the shared choices, links. |
+| `/` | Landing page: the four crates, the Go auth port, the shared choices, links. |
 | `/active-job` | Product page: the five verbs, retry table, limits. |
 | `/toggles` | Product page: gates, stores, guard, admin. |
 | `/inbound-email` | Product page: flow, providers, status codes. |
