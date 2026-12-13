@@ -150,14 +150,14 @@ assert_eq!(store.count(<span class="c-str">"users"</span>), 1);</code></pre>
       <p class="sub">A plain array of tables keeps file order. A named row can be the target of a reference.</p>
 <pre><code>[teams.core]
 id = 0
-name = "Core"
+name = <span class="c-str">"Core"</span>
 
 [members.ada]
 id = 0
-email = "ada@example.com"
-team_id = { ref = "teams.core" }</code></pre>
-<pre><code>let fixtures = Fixtures::from_toml_str(input)?;
-let count = fixtures.seed_all::<(Team, Member)>(&amp;mut store)?;</code></pre>
+email = <span class="c-str">"ada@example.com"</span>
+team_id = { ref = <span class="c-str">"teams.core"</span> }</code></pre>
+<pre><code><span class="c-kw">let</span> fixtures = Fixtures::from_toml_str(input)?;
+<span class="c-kw">let</span> count = fixtures.seed<span class="c-kw">_all</span>::&lt;(Team, Member)&gt;(&amp;mut store)?;</code></pre>
       <p class="sub"><code>seed_all</code> saves the parent before the child, even when the file lists the child first, and replaces the reference with the real key. The <code>id = 0</code> lines are placeholders; the store sets the key.</p>
     </div>
   </section>
