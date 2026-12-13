@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bindles Rust — Rails ideas, Rust guarantees</title>
-  <meta name="description" content="Rust ports of Rails gems: ActiveJob and Sidekiq jobs, Flipper feature flags, and Action Mailbox inbound email. Same shape, fewer runtime surprises.">
+  <meta name="description" content="Rust ports of Rails gems: ActiveJob jobs, Flipper flags, Action Mailbox inbound email, and FactoryBot-style test data. Same shape, fewer runtime surprises.">
   <meta name="theme-color" content="#0b0d10">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Bindles Rust">
   <meta property="og:title" content="Bindles Rust — Rails ideas, Rust guarantees">
-  <meta property="og:description" content="Rust ports of Rails gems: background jobs, feature flags and inbound email.">
+  <meta property="og:description" content="Rust ports of Rails gems: background jobs, feature flags, inbound email and test data.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -38,12 +38,13 @@
 <main id="main">
   <section class="hero">
     <div class="wrap">
-      <p class="eyebrow"><span class="dot"></span> Three crates · 0.1–0.2 · MIT</p>
+      <p class="eyebrow"><span class="dot"></span> Four crates · 0.1–0.2 · MIT</p>
       <h1>Rails ideas.<br><em>Rust guarantees.</em></h1>
       <p class="lede">
         Rails gems work because their shapes are good: ActiveJob queues a job,
-        Flipper flips a flag, Action Mailbox turns mail into a method call.
-        These crates keep those shapes and put them under the compiler.
+        Flipper flips a flag, Action Mailbox turns mail into a method call,
+        FactoryBot builds the row a test needs. These crates keep those shapes
+        and put them under the compiler.
       </p>
       <div class="actions">
         <a class="btn" href="#crates">See the crates</a>
@@ -55,10 +56,10 @@
 
   <section class="band" id="crates">
     <div class="wrap">
-      <h2>Three pieces of a web app, taken seriously</h2>
-      <p class="sub">Each crate is usable alone. Together they cover the background half of an app: work that leaves the request, decisions made per actor, and mail that arrives from outside.</p>
+      <h2>Four pieces of a web app, taken seriously</h2>
+      <p class="sub">Each crate is usable alone. Together they cover the background half of an app: work that leaves the request, decisions made per actor, mail that arrives from outside, and the data a test starts from.</p>
 
-      <div class="cards">
+      <div class="cards four">
         <article class="card">
           <div class="kicker">Jobs</div>
           <h3><a href="/active-job">active-job</a> <span class="badge">0.1.0</span></h3>
@@ -90,6 +91,17 @@
             <a href="/docs/inbound-email">Docs</a>
             <a href="https://github.com/Bindles/inbound-email">GitHub</a>
             <a href="/blog/webhook-to-inbox">How and why</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="kicker">Data</div>
+          <h3><a href="/fictory">fictory</a> <span class="badge">0.1.0</span></h3>
+          <p>FactoryBot, fixtures and faker: typed factories with overrides, TOML rows with references, and fake values from one seed.</p>
+          <div class="meta">
+            <a href="/docs/fictory">Docs</a>
+            <a href="https://github.com/Bindles/fictory">GitHub</a>
+            <a href="https://github.com/Bindles/fictory#readme">README</a>
           </div>
         </article>
       </div>
@@ -201,11 +213,14 @@
 
   <section class="band">
     <div class="wrap">
-      <h2>Use one, or all three</h2>
-      <p class="sub">The crates do not depend on each other. Add only what the app needs.</p>
+      <h2>Use one, or all four</h2>
+      <p class="sub">The four groups do not depend on each other. Add only what the app needs.</p>
 <pre><code>active-job = { git = "https://github.com/Bindles/active-job" }
 toggles = { git = "https://github.com/Bindles/toggles" }
-inbound-email = { git = "https://github.com/Bindles/inbound-email" }</code></pre>
+inbound-email = { git = "https://github.com/Bindles/inbound-email" }
+fictory = { git = "https://github.com/Bindles/fictory" }
+fictory-fixtures = { git = "https://github.com/Bindles/fictory" }
+fictory-fake = { git = "https://github.com/Bindles/fictory" }</code></pre>
       <p class="sub">Nothing is on crates.io yet; add the git dependencies to
       <code>Cargo.toml</code>.</p>
       <div class="actions">
@@ -224,6 +239,7 @@ inbound-email = { git = "https://github.com/Bindles/inbound-email" }</code></pre
       <a href="https://github.com/Bindles/active-job">active-job</a> ·
       <a href="https://github.com/Bindles/toggles">toggles</a> ·
       <a href="https://github.com/Bindles/inbound-email">inbound-email</a> ·
+      <a href="https://github.com/Bindles/fictory">fictory</a> ·
       <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>
     </span>
   </div>

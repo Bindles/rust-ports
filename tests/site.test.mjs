@@ -7,6 +7,7 @@ const pages = [
   "/active-job",
   "/toggles",
   "/inbound-email",
+  "/fictory",
   "/blog/",
   "/blog/rust-ports-launch",
   "/blog/why-rust-ports",
@@ -17,6 +18,7 @@ const pages = [
   "/docs/active-job",
   "/docs/toggles",
   "/docs/inbound-email",
+  "/docs/fictory",
 ];
 
 const fileFor = (page) =>
@@ -37,7 +39,7 @@ for (const page of pages) {
 }
 
 test("the guides keep their table of contents", async () => {
-  for (const page of ["/docs/active-job", "/docs/toggles", "/docs/inbound-email"]) {
+  for (const page of ["/docs/active-job", "/docs/toggles", "/docs/inbound-email", "/docs/fictory"]) {
     const html = await readFile(fileFor(page), "utf8");
     expect(html).toContain("On this page:");
   }

@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/Bindles/rust-ports/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bindles/rust-ports/actions/workflows/ci.yml)
 
-The public site for three Rust crates: `active-job`, `toggles` and
-`inbound-email`. Static HTML and CSS. No build step, no JavaScript, no
+The public site for four Rust crates: `active-job`, `toggles`,
+`inbound-email` and `fictory`. Static HTML and CSS. No build step, no JavaScript, no
 tracking, no external assets.
 
 Part of [#rustports](https://github.com/Bindles/bindles#rust-ports-rustports).
@@ -25,14 +25,16 @@ Part of [#rustports](https://github.com/Bindles/bindles#rust-ports-rustports).
 
 | Path | Page |
 |---|---|
-| `/` | Landing page: the three crates, the shared choices, links. |
+| `/` | Landing page: the four crates, the shared choices, links. |
 | `/active-job` | Product page: the five verbs, retry table, limits. |
 | `/toggles` | Product page: gates, stores, guard, admin. |
 | `/inbound-email` | Product page: flow, providers, status codes. |
-| `/docs/` | Guide index, three cards. |
+| `/fictory` | Product page: factories, fixtures, fake values, adapters. |
+| `/docs/` | Guide index, four cards. |
 | `/docs/active-job` | Full guide: install to limits. |
 | `/docs/toggles` | Full guide: install to limits. |
 | `/docs/inbound-email` | Full guide: install to limits. |
+| `/docs/fictory` | Full guide: install to limits. |
 | `/blog/` | Post index. |
 | `/blog/rust-ports-launch` | The first finished set, and its limits. |
 | `/blog/why-rust-ports` | Why port Rails gems at all. |
@@ -40,7 +42,7 @@ Part of [#rustports](https://github.com/Bindles/bindles#rust-ports-rustports).
 | `/blog/flags-without-a-service` | The toggles design. |
 | `/blog/webhook-to-inbox` | The inbound mail path. |
 
-14 pages. Every page links to the docs index and the footer.
+16 pages. Every page links to the docs index and the footer.
 
 ## Run it
 
@@ -64,7 +66,7 @@ bun test
 bun check-links.mjs
 ```
 
-`bun test` loads all 14 pages and checks each one for:
+`bun test` loads all 16 pages and checks each one for:
 
 - a `<title>`;
 - the shared `/style.css`;
@@ -112,6 +114,7 @@ site/
     active-job.html     product page
     toggles.html
     inbound-email.html
+    fictory.html
     style.css           one stylesheet, all pages
     favicon.svg
     worker.js?          (not here; deploy entrypoint is at the root)
