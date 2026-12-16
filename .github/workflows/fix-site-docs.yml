@@ -1,0 +1,27 @@
+name: Fix site docs
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Patch docs
+        run: python3 .github/fix_site_docs.py
+      - name: Test site
+        run: |
+          bun test
+          bun check-links.mjs
+      - name: Commit
+        run: |
+          set -euo pipefail
+          git config user.name "Bindles"
+          git config user.email "bindlez@gmail.com"
+          git add public/docs/omniauth.html public/docs/vcr.html public/blog/omniauth-how-and-why.html public/blog/vcr-how-and-why.html
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "docs: correct omniauth quick start and vcr notes on site"
+          git pull --rebase origin main
+          git push
