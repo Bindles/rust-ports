@@ -21,9 +21,9 @@ The earlier copies, <https://rust-ports-bnb0zs.freebuff.site> and
 older pages. The current site includes all earlier pages plus the new map,
 102 guides, 104 how-and-why posts and 98 source archives.
 All 63 Rails ports are live in GitHub source repositories (standalone, or
-in `rails-ports` for the newest batch), plus 11 of
+in `rails-ports` for the newest batch), plus 20 of
 35 Python standalone repositories; the other
-24 are listed as pending in `docs/PUBLICATION.md`.
+15 are listed as pending in `docs/PUBLICATION.md`.
 
 ## Pages
 
