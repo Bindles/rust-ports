@@ -1,0 +1,32 @@
+name: Archives wave 2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  archives:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build archives
+        run: |
+          set -euo pipefail
+          mkdir -p public/packages /tmp/src
+          for r in interactor wisper double-entry acts-as-list ancestry taggable; do
+            rm -rf "/tmp/src/$r"
+            git clone --depth 1 "https://github.com/Bindles/$r.git" "/tmp/src/$r"
+            tar -C "/tmp/src/$r" --exclude=.git -czf "/tmp/$r.tar.gz" .
+            base64 -w 76 "/tmp/$r.tar.gz" > "public/packages/$r.tar.gz.base64.txt"
+          done
+          ls -l public/packages
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/packages
+          git commit -m "Add source archives for the six new crates"
+          git push origin HEAD:main
