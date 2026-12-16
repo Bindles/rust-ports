@@ -20,7 +20,7 @@ const files = await walk(publicDir);
 const pages = files.map(rel);
 
 test("the site has every expected page", () => {
-  expect(pages.length).toBe(162);
+  expect(pages.length).toBe(174);
   expect(pages).toContain("map.html");
   expect(pages).toContain("docs/index.html");
   expect(pages).toContain("blog/index.html");
@@ -39,7 +39,7 @@ for (const page of pages) {
 
 test("guides keep their table of contents", async () => {
   const guides = pages.filter((p) => p.startsWith("docs/") && p !== "docs/index.html");
-  expect(guides.length).toBe(76);
+  expect(guides.length).toBe(82);
   for (const page of guides) {
     const html = await readFile(join(publicDir, page), "utf8");
     expect(html).toContain("On this page:");
@@ -56,7 +56,7 @@ test("the map links every guide and index links every post", async () => {
     expect(docsIndex).toContain(`/docs/${slug}`);
   }
   const posts = pages.filter((p) => p.startsWith("blog/") && p !== "blog/index.html").map((p) => p.slice(5, -5));
-  expect(posts.length).toBe(78);
+  expect(posts.length).toBe(84);
   for (const slug of posts) expect(blogIndex).toContain(`/blog/${slug}`);
 });
 
