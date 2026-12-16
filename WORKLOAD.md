@@ -11,9 +11,9 @@ cards, an integrator check after each wave, and proof by observed behaviour
 
 - **Scope:** 42 cards in Waves 2-8, about **281 hours** of work, plus the
   audit and contract waves.
-- **Delivered today (2026-12-16):** six crates in Wave 2, about 25 hours.
-  Each has code, tests, README, MIT LICENSE, topics and green GitHub Actions CI.
-- **Open:** 36 cards in Waves 3-8, about **256 hours**.
+- **Delivered today (2026-12-16):** six crates in Wave 2 (about 25 hours), plus
+  their site pages, map entries, archives and docs (GEM-41, 8 hours).
+- **Open:** 35 cards in Waves 3-8, about **248 hours**.
 
 Status values: `done` means the code is merged and CI is observed green;
 `planned` means not started; `blocked` means it waits on an owner decision or
@@ -56,8 +56,8 @@ an outside repository.
 | W5 | Web features | GEM-19..24 | 35 | planned |
 | W6 | Time and scheduling | GEM-25..30 | 50 | planned |
 | W7 | Documents and data formats | GEM-31..36 | 59 | planned |
-| W8 | Adapters, fixes, release | GEM-37..42 | 46 | planned |
-| **Total** | | **42 cards** | **281** | **6 done, 36 open** |
+| W8 | Adapters, fixes, release | GEM-37..42 | 46 | 1 done, 5 open |
+| **Total** | | **42 cards** | **281** | **7 done, 35 open** |
 
 ## Verification channel and audit
 
@@ -77,7 +77,6 @@ Existing work checked in W0:
 | `Bindles/larevl-rs` | Not found: HTTP 404 on 2026-12-16. Treated as a pending adapter target. Card GEM-40 is blocked. |
 
 ## Wave 2 — delivered crates
-
 All six repos: public under `Bindles`, MIT `LICENSE`, `.gitignore`,
 `Cargo.toml`, `README.md`, `src/lib.rs`, `tests/`, topics, and CI workflow
 (`fmt / clippy / test`). Zero third-party runtime dependencies.
@@ -110,7 +109,6 @@ All six repos: public under `Bindles`, MIT `LICENSE`, `.gitignore`,
   API output.
 
 ## Wave 3 — domain core, part 2 (37 h, planned)
-
 ### GEM-07 — `rails_event_store` → `event-store` (8 h) — planned
 - **Repo:** `Bindles/event-store` (new, MIT).
 - **Owns:** `event-store/**`.
@@ -168,7 +166,6 @@ All six repos: public under `Bindles`, MIT `LICENSE`, `.gitignore`,
 - **Deliverable:** scoped store (set, get, delete, exist, clear), nested scopes with restore, panic-safe `Drop` cleanup, thread isolation, framework-neutral middleware hook trait.
 - **Acceptance:** tests for nested scopes, thread isolation, panic cleanup (`catch_unwind`), missing key; CI green.
 - **Do-not-touch:** adapter crates, other repos.
-
 ### GEM-14 — `lograge` → `lograge` (4 h) — planned
 - **Repo:** `Bindles/lograge` (new, MIT).
 - **Owns:** `lograge/**`.
@@ -208,7 +205,6 @@ All six repos: public under `Bindles`, MIT `LICENSE`, `.gitignore`,
 - **Deliverable:** meta builder: title with site suffix, description, canonical URL, keywords, robots, Open Graph fields, Twitter card fields, set/remove, HTML rendering with escaping.
 - **Acceptance:** tests for each tag group, defaults, escaping, removal; CI green.
 - **Do-not-touch:** adapter crates, other repos.
-
 ## Wave 5 — web features (35 h, planned)
 
 ### GEM-19 — `turbo-rails` → `turbo` (6 h) — planned
@@ -315,7 +311,8 @@ All six repos: public under `Bindles`, MIT `LICENSE`, `.gitignore`,
 - **Repo:** `Bindles/liquid` (new, MIT).
 - **Owns:** `liquid/**`.
 - **Reads:** `liquid` Ruby gem README and Liquid template docs.
-- **Deliverable:** lexer, parser and renderer; value model; variable lookup; whitespace control; tags assign, capture, if/elsif/else/unless, case/when, for (limit, offset, reversed, forloop, break, continue, else), cycle, tablerow, raw, comment, increment/decrement, include and render with a partial registry; core filters; error messages with line and column; strict and lax modes; custom filters and tags.
+- **Deliverable:** lexer, parser and renderer; value model; variable lookup; whitespace control; tags assign, capture, if/elsif/else/unless, case/when, for (limit, offset, reversed, forloop, break, continue, else), cycle, tablerow, raw, comment, increment/decrement, include and render with a partial registry; core filters; error messages with line
+  and column; strict and lax modes; custom filters and tags.
 - **Acceptance:** tests per tag family and filter family, golden template cases, error positions, custom filter/tag, unknown tag/filter behaviour in strict and lax modes; CI green. Split the filter set into a second card if the contract grows past two days.
 - **Do-not-touch:** adapter crates, other repos.
 
@@ -359,7 +356,7 @@ All six repos: public under `Bindles`, MIT `LICENSE`, `.gitignore`,
 - **Acceptance:** tests for built-in lookups, custom entries, parser errors, extension lists; CI green.
 - **Do-not-touch:** adapter crates, other repos.
 
-## Wave 8 — adapters, fixes, release (46 h, planned)
+## Wave 8 — adapters, fixes, release (46 h, 1 done / 5 open)
 
 ### GEM-37 — `rack-attack` fix CI and adapters (6 h) — planned
 - **Repo:** `Bindles/rack-attack` (currently private).
@@ -393,11 +390,12 @@ All six repos: public under `Bindles`, MIT `LICENSE`, `.gitignore`,
 - **Acceptance:** adapter tests for each provider/facade; CI green in the confirmed repository.
 - **Do-not-touch:** everything until the repository question is resolved. Decision needed: create `Bindles/larevl-rs`, or give the correct URL.
 
-### GEM-41 — site pages and tests in `rust-ports` (8 h) — planned
+### GEM-41 — site pages and tests in `rust-ports` (8 h) — done
 - **Repo:** `Bindles/rust-ports`.
 - **Owns:** `public/**`, `tests/site.test.mjs`, `check-links.mjs`, `README.md`, `WORKLOAD.md`.
 - **Reads:** site editing rules in `README.md`; crate READMEs for GEM-01..06 (and each later crate as it lands).
 - **Deliverable:** one docs guide and one how-and-why post per new crate; links from `/map`, `/docs/`, `/blog/`; base64 package archives under `public/packages/`; updated expected page counts; every page static, self-contained, no script, no external asset, with footer, docs link and map link.
+- **Result (2026-12-16):** six guides and six how-and-why posts added (`acts-as-list`, `ancestry`, `double-entry`, `interactor-hooks`, `taggable`, `wisper-listeners`); landing page, map, docs index, blog index, README and tests updated to 174 HTML pages, 82 guides and 84 posts; six base64 source archives added under `public/packages/`; six crate READMEs link online pages. Site CI green (runs 49739458653 and 49739522520); archive workflow run 49739541591.
 - **Acceptance:** `bun test` and `bun check-links.mjs` pass (run by CI or locally); no HTML page outside the list.
 - **Do-not-touch:** crate repositories; site styling beyond what a page needs.
 
@@ -405,17 +403,20 @@ All six repos: public under `Bindles`, MIT `LICENSE`, `.gitignore`,
 - **Repos:** `Bindles/rust-ports`, `Bindles/bindles`, the six crate repos.
 - **Owns:** release checklist, version bumps, git tags, crates.io publish, scorecard and map README updates.
 - **Reads:** existing release checklist and scorecard in `Bindles/bindles`.
-- **Deliverable:** `cargo publish --dry-run` clean for each crate; published versions in dependency order with owner-provided crates.io token; git tags; crate list and scorecard updated with live links.
+- **Deliverable:** `cargo publish --dry-run` clean for each crate; published versions in dependency order with owner-provided
+crates.io token; git tags; crate list and scorecard updated with live links.
 - **Acceptance:** dry runs pass; publish confirmed on crates.io; docs links point to live versions.
 - **Do-not-touch:** crate source except manifest fixes needed for publish (separate fix card if code changes).
 
 ## Integrator checklist (run after every wave)
 
-1. Read each card's changed paths; confirm no card touched another card's files.
+1.
+Read each card's changed paths; confirm no card touched another card's files.
 2. For each repo, read the latest check run for `main`; confirm `conclusion: success`.
 3. If a run is red, read the annotations, open one fix card, and do not start
    the next wave until the fix is green.
-4. Confirm README, tests, LICENSE and topics exist for every new repo.
+4.
+Confirm README, tests, LICENSE and topics exist for every new repo.
 5. Update this board: status, CI run id, date, and any contract changes.
 6. Only then open the next wave.
 
@@ -423,29 +424,37 @@ All six repos: public under `Bindles`, MIT `LICENSE`, `.gitignore`,
 
 - **2026-12-16, 02:35-02:47Z:** created six public repos (`interactor`,
   `wisper`, `double-entry`, `acts-as-list`, `ancestry`, `taggable`) and pushed
-  first implementations, tests, READMEs and CI workflows.
+first implementations, tests, READMEs and CI workflows.
 - **02:40-02:50Z:** first CI runs red: rustfmt, a lifetime bound, compile errors
   and clippy findings. Added failure annotations to CI to see exact errors.
 - **06:24-06:31Z:** wave 2 fix pass. wisper, acts-as-list and ancestry green;
-  interactor needed `?Sized` and a `Next` alias; double-entry and taggable
+  interactor needed
+`?Sized` and a `Next` alias; double-entry and taggable
   needed compile, rustfmt and lifetime fixes.
 - **06:33-06:35Z:** double-entry and taggable green; interactor test formatting
   fixed; interactor green at 06:35Z (run 49736044046).
 - **All six repos green:**
   - interactor — run 49736044046 (head `947e034`)
-  - wisper — run 49735470936 (head `533560b`)
+- wisper — run 49735470936 (head `533560b`)
   - double-entry — run 49735830607 (head `aa525f0`)
   - acts-as-list — run 49735508309 (head `5119d9e`)
   - ancestry — run 49735508250 (head `f3be3ba`)
   - taggable — run 49735983315 (head `fd80f2f`)
 - **Topics set on all six:** `rustports`, `rails`, `rust`, plus one domain
   topic each.
+- **06:30-06:46Z:** added Online lines (GitHub, Docs, How and why, Map) to the
+  six crate READMEs; README CI green: interactor 49737738526, wisper
+  49737739513, double-entry 49737738724, acts-as-list 49737739779, ancestry
+  49737739140, taggable 49737739801.
+- **06:35-06:59Z:** GEM-41. Added six docs guides and six how-and-why posts;
+  updated docs index, blog index, landing page, map, README and site tests
+  (174 pages, 82 guides, 84 posts). Temporary archive workflow built six
+  source archives (run 49739541591) and was then removed. Site CI green at
+  runs 49739458653 and 49739522520.
 
 ## What is not done (honest limits)
 
 - No crate is published to crates.io. No git tags or GitHub releases exist.
-- No site pages, posts, archives or site test updates for the new crates yet
-  (GEM-41 open).
 - No Axum, Iron or `larevl-rs` adapter code yet (GEM-38..40 open; GEM-40 is
   blocked because `Bindles/larevl-rs` returns 404).
 - `Bindles/rack-attack` is unchanged and its CI status was not rechecked in
