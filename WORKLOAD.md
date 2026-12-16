@@ -15,7 +15,7 @@ boards now live in the two workspaces:
 Current site totals (16 December 2026): **106 new crates**
 (67 Rails gems including 26 extra Rails ports, and 39 Python
 packages), plus the four earlier crates and the Go auth port; **110 guides**
-(including the earlier guides), **112 posts**, **230 pages** and
+(including the earlier guides), **112 posts**, **231 pages** and
 **106 source archives**.
 
 ## Original GEM cards mapped to the current work
@@ -68,7 +68,7 @@ site.
 | GEM-38 | Axum adapter batch | partial | Several workspace crates expose their own `axum` feature; a separate adapter batch is not tracked. |
 | GEM-39 | Iron adapter shims | planned | Not tracked on the current board. |
 | GEM-40 | `larevl-rs` adapters | blocked | `Bindles/larevl-rs` returns 404. |
-| GEM-41 | Site pages and tests | done | The site now has 230 pages with tests and a link checker. |
+| GEM-41 | Site pages and tests | done | The site now has 231 pages with tests and a link checker. |
 | GEM-42 | Release and Bindles map | partial | Checklist, map README, scorecard and publication docs are updated; crates.io publish and new repositories wait for owner credentials and GitHub's rate limit. |
 
 ## Ground rules kept from this plan

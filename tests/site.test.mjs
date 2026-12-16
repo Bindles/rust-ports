@@ -20,7 +20,7 @@ const files = await walk(publicDir);
 const pages = files.map(rel);
 
 test("the site has every expected page", () => {
-  expect(pages.length).toBe(230);
+  expect(pages.length).toBe(231);
   expect(pages).toContain("map.html");
   expect(pages).toContain("docs/index.html");
   expect(pages).toContain("blog/index.html");
@@ -58,6 +58,17 @@ test("the map links every guide and index links every post", async () => {
   const posts = pages.filter((p) => p.startsWith("blog/") && p !== "blog/index.html").map((p) => p.slice(5, -5));
   expect(posts.length).toBe(112);
   for (const slug of posts) expect(blogIndex).toContain(`/blog/${slug}`);
+});
+
+test("the unified catalog has one detailed record per port", async () => {
+  const catalog = await readFile(join(publicDir, "catalog.html"), "utf8");
+  expect((catalog.match(/<h3 id="/g) || []).length).toBe(111);
+  expect(catalog).toContain('id="ironauth"');
+  expect(catalog).toContain("Pending standalone repositories (34)");
+  const guides = pages
+    .filter((p) => p.startsWith("docs/") && p !== "docs/index.html")
+    .map((p) => p.slice(5, -5));
+  for (const slug of guides) expect(catalog).toContain(`id="${slug}"`);
 });
 
 test("pages stay static and self-contained", async () => {

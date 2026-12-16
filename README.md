@@ -10,7 +10,9 @@ no JavaScript, no tracking, no external assets, no client-side routing.
 Part of [#rustports](https://github.com/Bindles/bindles#rust-ports-rustports).
 
 The original GEM workload plan and its mapping to the current boards live in
-[WORKLOAD.md](WORKLOAD.md).
+[WORKLOAD.md](WORKLOAD.md). The single detailed list of every port, pending
+stragglers included, is the unified catalog: <https://bindles-rust-ports-7k5h3q.freebuff.site/catalog>
+(also linked from the map, docs index and blog index).
 
 ## Live site
 
@@ -32,7 +34,8 @@ is still pending.
 | Path | Page |
 |---|---|
 | `/` | Landing page: the full set, count cards, all 106 new crates, earlier ports, choices, install. |
-| `/map` | Port map: 110 crates and ironauth with links to source, guide and post. |
+| `/map` | Port map: 110 crates and ironauth with status and links to source, guide and post. |
+| `/catalog` | Unified catalog: all 111 ports on one list with detailed records, pending stragglers, manifest metadata, tests and docs. |
 | `/docs/` | Guide index: 110 guides, grouped by Rails, Python and earlier ports. |
 | `/docs/<crate>` | Full guide generated from the crate README: install to tests. 106 new pages. |
 | `/docs/active-job`, `/docs/toggles`, `/docs/inbound-email`, `/docs/fictory` | Earlier full guides. |
@@ -44,7 +47,7 @@ is still pending.
 | `/packages/site-repo.tar.gz.base64.txt` | Archive used to sync this repository after publication. |
 | `/packages/bindles-repo.tar.gz.base64.txt` | Archive used to sync the map README, release checklist and scorecard. |
 
-230 HTML pages. Every page links to the docs index, the map and the footer.
+231 HTML pages. Every page links to the docs index, the map and the footer.
 Every guide has an “On this page” table of contents. Every page is static and
 self-contained.
 
@@ -76,7 +79,7 @@ bun check-links.mjs
 - no `<script>` tag and no external stylesheet or image;
 - guides include an “On this page” table of contents (110 guides);
 - the map and docs index link every guide, and the blog index links every post;
-- the site has all 230 expected pages.
+- the site has all 231 expected pages.
 
 `check-links.mjs` walks `public/`, reads every `href` and `src`, and fails on a
 missing internal page, anchor target or asset. External links are not fetched.
