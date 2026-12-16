@@ -13,12 +13,17 @@ The Rails-to-Rust port backlog, wave plan and status live in
 [WORKLOAD.md](WORKLOAD.md).
 
 ## Live site
+
 <https://bindles-rust-ports-7k5h3q.freebuff.site>
 
 The earlier copies, <https://rust-ports-bnb0zs.freebuff.site> and
 <https://bindles-rust-ports-qr8ppo.freebuff.site>, remain online with the
 older pages. The current site includes all earlier pages plus the new map,
 102 guides, 104 how-and-why posts and 98 source archives.
+All 63 Rails ports are live in GitHub source repositories (standalone, or
+in `rails-ports` for the newest batch), plus 11 of
+35 Python standalone repositories; the other
+24 are listed as pending in `docs/PUBLICATION.md`.
 
 ## Pages
 
@@ -33,7 +38,7 @@ older pages. The current site includes all earlier pages plus the new map,
 | `/blog/<crate>-how-and-why` | How-and-why post for each new crate. 98 new pages. |
 | `/blog/rust-ports-launch` and the other five earlier posts | Earlier writing, kept as written. |
 | `/active-job`, `/toggles`, `/inbound-email`, `/fictory` | Earlier product pages. |
-| `/packages/<repo>.tar.gz.base64.txt` | Base64 source archive for each of the 102 crates: earlier standalone repositories and the 20 new ports in the rails-ports workspace. |
+| `/packages/<repo>.tar.gz.base64.txt` | Base64 source archive for each of the 98 new crate ports (standalone repositories and workspace crates in `rails-ports`; used by GitHub sync workflows). |
 | `/packages/site-repo.tar.gz.base64.txt` | Archive used to sync this repository after publication. |
 | `/packages/bindles-repo.tar.gz.base64.txt` | Archive used to sync the map README, release checklist and scorecard. |
 
@@ -110,7 +115,7 @@ public/
   fictory.html
   style.css               one stylesheet, all pages
   favicon.svg
-packages/                 base64 source archives (.tar.gz.base64.txt)
+  packages/               base64 source archives (.tar.gz.base64.txt)
   blog/
     index.html
     *.html                one file per post
@@ -148,5 +153,4 @@ worker.js
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
-The content is © 2026 Bindles.
+MIT. See [LICENSE](LICENSE). The content is © 2026 Bindles.
