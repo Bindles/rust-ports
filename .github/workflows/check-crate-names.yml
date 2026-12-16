@@ -1,0 +1,62 @@
+name: Check crates.io names
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check names
+        run: |
+          python3 - <<'PY'
+          import json
+          import urllib.error
+          import urllib.request
+
+          names = """devise kaminari omniauth doorkeeper jbuilder httparty carrierwave shrine geocoder paranoia merit public-activity enumerize view-component i18n rack-cors impressionist useragent countries dry-types sidekiq rspec nokogiri factory-bot faker rubocop brakeman bundler-audit bullet pry capybara puma faraday graphql wicked ahoy noticed split lograge meta-tags inertia rack-attack strong-migrations votable hashids counter-cache event-store jsonapi html-pipeline terminal-table mime-types sanitize liquid groupdate business-time vcr alba active-model-serializers kramdown redcarpet rouge mini-magick phonelib globalize mobility dry-schema dry-monads dry-struct bootsnap letter-opener web-console annotate administrate activeadmin rails-admin stimulus-rails importmap-rails propshaft sprockets solid-queue solid-cache good-job delayed-job resque sidekiq-cron connection-pool concurrent-ruby blind-index attr-encrypted bcrypt argon2 oauth2 rqrcode prawn wicked-pdf caxlsx roo loofah commonmarker phlex haml slim mustache tilt rack-mini-profiler rack-timeout rack-canonical-host rack-rewrite cloudflare-rails validates-email validates-url validates-phone-number country-select friendly-id paper-trail pundit cancancan pagy public-suffix http-accept-language request-store secure-headers lockbox jwt rotp turbo-rails interactor wisper money mail marcel vcard icalendar ice-cube fugit timecop working-hours chronic-duration acts-as-list ancestry taggable double-entry blueprinter cancan fastimage data-uri email-address hashid inflector scientist settings state-machine strong-password validation""".split()
+
+          lines = [
+              "# crates.io name check — top Rails gems",
+              "",
+              "Checked on 2026-12-16 against the crates.io API. `taken` means the name already exists on crates.io. `available` means the API returned 404.",
+              "",
+              "| Crate name | Status | Existing crate |",
+              "|---|---|---|",
+          ]
+          for name in names:
+              req = urllib.request.Request(
+                  f"https://crates.io/api/v1/crates/{name}",
+                  headers={"User-Agent": "bindles-rust-ports-name-check (bindlez@gmail.com)"},
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as resp:
+                      data = json.load(resp)
+                  crate = data.get("crate", {})
+                  desc = (crate.get("description") or "").replace("|", "/").replace("\n", " ").strip()
+                  version = crate.get("max_version", "?")
+                  lines.append(f"| `{name}` | taken | {desc} (v{version}) |")
+              except urllib.error.HTTPError as err:
+                  if err.code == 404:
+                      lines.append(f"| `{name}` | available | — |")
+                  else:
+                      lines.append(f"| `{name}` | error {err.code} | — |")
+              except Exception as err:
+                  lines.append(f"| `{name}` | error | {type(err).__name__} |")
+
+          with open("CRATES-IO-NAMES.md", "w") as handle:
+              handle.write("\n".join(lines) + "\n")
+          print("checked", len(names), "names")
+          PY
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CRATES-IO-NAMES.md
+          git commit -m "Add crates.io name check for top Rails gems"
+          git push origin HEAD:main
