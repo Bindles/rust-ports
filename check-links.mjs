@@ -28,7 +28,7 @@ let bad = 0;
 
 for (const page of pages) {
   const html = await readFile(page, "utf8");
-  const refs = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]);
+  const refs = [...html.matchAll(/<[a-zA-Z][^>]*?\s(?:href|src)="([^"]+)"/g)].map((m) => m[1]);
   for (const ref of refs) {
     if (/^(https?:|mailto:|#|data:)/.test(ref)) continue;
     const clean = ref.split("#")[0].split("?")[0];
