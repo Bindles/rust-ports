@@ -22,9 +22,9 @@ The earlier copies, <https://rust-ports-bnb0zs.freebuff.site> and
 <https://bindles-rust-ports-qr8ppo.freebuff.site>, remain online with the
 older pages. The current site includes all earlier pages plus the new map,
 110 guides, 112 how-and-why posts and 106 source archives.
-47 of 67 Rails ports and 33 of
+51 of 67 Rails ports and 39 of
 39 Python ports have live standalone repositories; the other
-26 are queued behind GitHub's repository limit and listed in
+16 are queued behind GitHub's repository limit and listed in
 `docs/PUBLICATION.md`. Every crate has a README, guide, how-and-why post and
 source archive, and links use the workspace source when a standalone repository
 is still pending.

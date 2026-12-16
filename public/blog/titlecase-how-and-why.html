@@ -23,7 +23,7 @@
       <a href="/map">Map</a>
       <a href="/docs/">Docs</a>
       <a href="/blog/" aria-current="page">Blog</a>
-      <a class="btn small" href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/titlecase">GitHub</a>
+      <a class="btn small" href="https://github.com/Bindles/titlecase">GitHub</a>
     </nav>
   </div>
 </header>
@@ -83,8 +83,8 @@ fn main() {
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>This port is infallible and has no error type; it never panics on user input.</li><li>Small-word matching compares whole tokens ASCII case-insensitively after trimming one trailing <code>.</code> from both the token and each list entry. The default list still includes both <code>v</code>/<code>v.</code> and <code>vs</code>/<code>vs.</code>, so all four forms match. Custom small-word lists are literal lists, not regular expressions like Python's <code>set_small_word_list</code> argument.</li><li>Unicode letter properties (<code>\p{L}</code>, <code>\p{Lu}</code>) are used for initials, inline periods, uppercase-elsewhere, apostrophe-second and first-letter capitalization. The <code>regex.PUNCT</code> character set is reproduced, including curly quotes, en/em dashes, brackets, backslash and underscore; right curly quotes (<code>”</code>, <code>’</code>) are not in the Python punctuation set and are not treated as leading punctuation here either.</li><li><code>normalise_space_characters(true)</code> reproduces Python's join behaviour, so it does not trim leading/trailing whitespace or merge existing empty tokens.</li><li>Blank-line handling normalises <code>\r\n</code> to a single line break when <code>preserve_blank_lines(true)</code> is enabled; Python's character-class split treats <code>\r\n</code> as two separate breaks.</li><li>The CLI, input/output files and abbreviation word-list file loader (<code>create_wordlist_filter_from_file</code>) are not ported; use <code>apply_with</code> for custom overrides.</li><li>Small-word edge capitalization and SUBPHRASE capitalization use Unicode casing of the matched small word; non-ASCII custom entries are compared with ASCII case-insensitivity only, as specified by the API. SUBPHRASE itself matches only lowercase tokens, like Python's case-sensitive regex.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/titlecase">titlecase guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/titlecase">source on GitHub</a>, or the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/packages/titlecase.tar.gz.base64.txt">source archive</a>.</p>
-    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/titlecase">Read the titlecase guide</a> · <a href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/titlecase">Source on GitHub</a></p>
+<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/titlecase">titlecase guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/titlecase">source on GitHub</a>, or the <a href="https://github.com/Bindles/titlecase/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/titlecase">Read the titlecase guide</a> · <a href="https://github.com/Bindles/titlecase">Source on GitHub</a></p>
   </article>
 </main>
 

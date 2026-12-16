@@ -23,7 +23,7 @@
       <a href="/map">Map</a>
       <a href="/docs/">Docs</a>
       <a href="/blog/" aria-current="page">Blog</a>
-      <a class="btn small" href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/slugify">GitHub</a>
+      <a class="btn small" href="https://github.com/Bindles/slugify">GitHub</a>
     </nav>
   </div>
 </header>
@@ -69,8 +69,8 @@ fn main() {
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>No error type: the API is infallible and never panics on user input.</li><li><code>python-slugify</code> options <code>entities</code>, <code>decimal</code>, <code>hexadecimal</code>, <code>regex_pattern</code> and alternate transliteration backends are not implemented. HTML entities are not decoded before slugging.</li><li>Transliteration uses <code>deunicode</code>, not <code>text-unidecode</code>; symbols and emoji can produce different ASCII text (emoji become their ASCII descriptions, for example, rather than being dropped).</li><li>Stopwords are whole whitespace-separated tokens. A token with attached punctuation (<code>"the,"</code>) does not match the stopword <code>"the"</code>.</li><li>When stopword filtering is active, whitespace between the remaining tokens is normalized to single spaces before replacements run.</li><li>Lengths are measured in Unicode scalar values (<code>char</code>), not bytes.</li><li>With a multi-character separator, a hard cut that lands inside the separator removes only complete trailing separators.</li><li><code>save_order(false)</code> truncation differs from <code>python-slugify</code>: words are chosen longest-first across the whole slug, and ties prefer the later word.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/slugify">slugify guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/slugify">source on GitHub</a>, or the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/packages/slugify.tar.gz.base64.txt">source archive</a>.</p>
-    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/slugify">Read the slugify guide</a> · <a href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/slugify">Source on GitHub</a></p>
+<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/slugify">slugify guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/slugify">source on GitHub</a>, or the <a href="https://github.com/Bindles/slugify/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/slugify">Read the slugify guide</a> · <a href="https://github.com/Bindles/slugify">Source on GitHub</a></p>
   </article>
 </main>
 

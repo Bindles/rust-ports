@@ -3,7 +3,7 @@
 This was the first 42-card plan for the Rails-to-Rust site. The day-to-day
 boards now live in the two workspaces:
 
-- `Bindles/rails-ports/TASKS.md` — **67 Rails catalog crates** plus the
+- `Bindles/rails-ports/TASKS.md` — **61 Rails workspace crates** plus the
   earlier waves, backlog and delivery logs.
 - `Bindles/python-ports/TASKS.md` — **39 Python catalog crates** with
   their contracts, card briefs and backlog.
@@ -12,8 +12,8 @@ boards now live in the two workspaces:
 - `docs/PUBLICATION.md` in `rails-ports` — every live and pending repository,
   guide and how-and-why post.
 
-Current site totals (16 December 2026): **106 new crates**
-(67 Rails gems including 26 extra Rails ports, and 39 Python
+Current site totals (16 December 2026): **106 new port records**
+(67 Rails gems including 22 extra Rails ports, and 39 Python
 packages), plus the four earlier crates and the Go auth port; **110 guides**
 (including the earlier guides), **112 posts**, **231 pages** and
 **106 source archives**.
@@ -85,9 +85,10 @@ site.
 ## What is not done
 
 - No crate is published to crates.io. Standalone repository creation for the
-  newest 23 catalog crates and 20 top-20 Rails workspace crates waits behind
-  GitHub's repository creation limit; their source lives in `rails-ports` and
-  all links point there until the repositories exist.
+  16 pending standalone repositories (16 Rails,
+  0 Python) waits behind GitHub's repository creation limit;
+  their source lives in `rails-ports` and all links point there until the
+  repositories exist.
 - Separate Axum, Iron and `larevl-rs` adapter crates are not part of the current
   board; web-aware crates expose their own optional `axum` feature.
 - `Bindles/rack-attack` remains private and unchanged.
