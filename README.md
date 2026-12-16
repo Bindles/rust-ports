@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/Bindles/rust-ports/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bindles/rust-ports/actions/workflows/ci.yml)
 
-The public site for 110 Rust ports: 67 Rails gems, 39 Python packages, four
-earlier crates (`active-job`, `toggles`, `inbound-email`, `fictory`) and one
+The public site for 111 Rust ports: 67 Rails gems, 39 Python packages, 5
+earlier crates (`active-job`, `toggles`, `inbound-email`, `fictory`, `iron`) and one
 Go authentication port (`ironauth`). Static HTML and CSS only. No build step,
 no JavaScript, no tracking, no external assets, no client-side routing.
 
@@ -20,7 +20,7 @@ The original GEM workload plan and its mapping to the current boards live in
 The earlier copies, <https://rust-ports-bnb0zs.freebuff.site> and
 <https://bindles-rust-ports-qr8ppo.freebuff.site>, remain online with the
 older pages. The current site includes all earlier pages plus the new map,
-110 guides, 112 how-and-why posts and 106 source archives.
+111 guides, 112 how-and-why posts and 106 source archives.
 All 67 Rails ports and 39 Python ports have live
 standalone repositories. Every crate has a README, guide, how-and-why post and
 source archive, and links go to the standalone GitHub repositories.
@@ -30,11 +30,11 @@ source archive, and links go to the standalone GitHub repositories.
 | Path | Page |
 |---|---|
 | `/` | Landing page: the full set, count cards, all 106 new crates, earlier ports, choices, install. |
-| `/map` | Port map: 110 crates and ironauth with status and links to source, guide and post. |
-| `/catalog` | Unified catalog: all 111 ports on one list with detailed records, manifest metadata, tests and docs. |
-| `/docs/` | Guide index: 110 guides, grouped by Rails, Python and earlier ports. |
+| `/map` | Port map: 111 crates and ironauth with status and links to source, guide and post. |
+| `/catalog` | Unified catalog: all 112 ports on one list with detailed records, manifest metadata, tests and docs. |
+| `/docs/` | Guide index: 111 guides, grouped by Rails, Python and earlier ports. |
 | `/docs/<crate>` | Full guide generated from the crate README: install to tests. 106 new pages. |
-| `/docs/active-job`, `/docs/toggles`, `/docs/inbound-email`, `/docs/fictory` | Earlier full guides. |
+| `/docs/active-job`, `/docs/toggles`, `/docs/inbound-email`, `/docs/fictory`, `/docs/iron` | Earlier guides, including the framework guide for iron. |
 | `/blog/` | Post index: 112 posts. |
 | `/blog/<crate>-how-and-why` | How-and-why post for each new crate. 106 new pages. |
 | `/blog/rust-ports-launch` and the other five earlier posts | Earlier writing, kept as written. |
@@ -43,7 +43,7 @@ source archive, and links go to the standalone GitHub repositories.
 | `/packages/site-repo.tar.gz.base64.txt` | Archive used to sync this repository after publication. |
 | `/packages/bindles-repo.tar.gz.base64.txt` | Archive used to sync the map README, release checklist and scorecard. |
 
-231 HTML pages. Every page links to the docs index, the map and the footer.
+232 HTML pages. Every page links to the docs index, the map and the footer.
 Every guide has an “On this page” table of contents. Every page is static and
 self-contained.
 
@@ -73,9 +73,9 @@ bun check-links.mjs
 - a `site-footer`;
 - a `/docs/` link and a `/map` link;
 - no `<script>` tag and no external stylesheet or image;
-- guides include an “On this page” table of contents (110 guides);
+- guides include an “On this page” table of contents (111 guides);
 - the map and docs index link every guide, and the blog index links every post;
-- the site has all 231 expected pages.
+- the site has all 232 expected pages.
 
 `check-links.mjs` walks `public/`, reads every `href` and `src`, and fails on a
 missing internal page, anchor target or asset. External links are not fetched.

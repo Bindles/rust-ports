@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>iron — Rails-shaped web framework in Rust — Bindles Rust</title>
+  <meta name="description" content="iron is a Rails-shaped web framework for Rust on tokio and axum with routing, controllers, ORM, migrations, ERB views, sessions, auth, jobs, caching and admin.">
+  <meta name="theme-color" content="#0b0d10">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap row">
+    <a class="wordmark" href="/" aria-label="Bindles Rust home">
+      <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M5 9c4-3 8-3 11 0s7 3 11 0M5 16c4-3 8-3 11 0s7 3 11 0M5 23c4-3 8-3 11 0s7 3 11 0"/>
+      </svg>
+      <span>Bindles&nbsp;Rust</span>
+    </a>
+    <nav class="top" aria-label="Main">
+      <a href="/map">Map</a>
+      <a href="/docs/" aria-current="page">Docs</a>
+      <a href="/blog/">Blog</a>
+      <a class="btn small" href="https://github.com/Bindles/iron">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <article class="post">
+    <p class="meta">Earlier port · Rust framework · version 0.1.0 · MIT · 2026-12-16</p>
+    <h1>iron: a Rails-shaped web framework for Rust</h1>
+    <p class="sub">Rails-shaped web framework on tokio and axum: resources routing, controllers, an ORM, migrations, ERB views, sessions, CSRF, auth, jobs, caching and admin.</p>
+    <p class="toc">On this page: <a href="#overview">Overview</a> · <a href="#batteries">Batteries</a> · <a href="#workspace">Workspace</a> · <a href="#tests">Tests and checks</a> · <a href="#limits">Status and limits</a> · <a href="#links">Links</a></p>
+    <h2 id="overview">Overview</h2>
+    <p><code>iron</code> keeps the parts of Rails that make an application quick to
+    build and expresses them in Rust on <code>tokio</code> and <code>axum</code>:
+    <code>resources</code> routing, controllers with filters, an ActiveRecord-shaped
+    ORM, timestamped migrations, ERB templates, flash, sessions, CSRF, authentication,
+    jobs, caching, mail, policies, admin pages and a CLI. It is an independent project
+    with its own manual at <a href="https://iron.freebuff.site/docs/readme">iron.freebuff.site</a>.</p>
+    <h2 id="batteries">Batteries</h2>
+    <ul>
+      <li>Routing and controllers: resource routes, nested routes, namespaces, filters, streaming, CORS and typed API errors.</li>
+      <li>Models and storage: associations, callbacks, dirty tracking, optimistic locking, validations, migrations, transactions and SQLite/Postgres/MySQL adapters.</li>
+      <li>Views and front end: ERB templates, helpers, nested forms, assets, i18n, sessions, flash, CSRF and cable updates.</li>
+      <li>Platform pieces: Devise-shaped auth, pagination, caching, authorization, admin, mail, jobs, throttling, audit, webhooks, storage, search, slugs and soft delete.</li>
+      <li>Tooling: a project generator and CLI, hot reload crates and a demo application used by the test suite.</li>
+    </ul>
+    <h2 id="workspace">Workspace</h2>
+    <p>The standalone repository is a 55-member Cargo workspace with the
+    framework crate, extracted hot-reload crates, auth core and HTTP adapters, ORM,
+    view, jobs, cache, admin, policy, mail, media and other batteries, plus examples,
+    the demo blog and conformance fixtures. The README documents every layer,
+    including the Rails-to-<code>iron</code> mapping and the measured performance model.</p>
+    <h2 id="tests">Tests and checks</h2>
+    <p>The README records 3,971 passing tests and doc examples in 145 suites on
+    2026-12-14. The catalog snapshot counts 2242 Rust test functions across
+    92 Rust test files (static scan, doctests excluded). The repository runs
+    format, clippy, workspace tests, docs, auth-core, browser, site-link, deep-check,
+    bench and supply-chain workflows.</p>
+    <h2 id="limits">Status and limits</h2>
+    <p>Status 0.1.0: a working framework and demo application, not a drop-in Rails
+    replacement. The README has a promise ledger, a list of what is not implemented
+    and a roadmap; read those before adopting it. The crates.io package name is
+    <code>iron-framework</code> because the unrelated 2014-2019 Iron framework owns
+    the name <code>iron</code>.</p>
+    <h2 id="links">Links</h2>
+    <ul>
+      <li><a href="https://github.com/Bindles/iron">Source and README on GitHub</a> · <a href="https://github.com/Bindles/iron/archive/refs/heads/main.tar.gz">Source archive</a></li>
+      <li><a href="https://iron.freebuff.site">Website</a> · <a href="https://iron.freebuff.site/docs/readme">Manual</a> · <a href="https://iron.freebuff.site/docs/auth">Authentication guide</a></li>
+      <li><a href="https://ironauth.freebuff.site/">Go auth port (ironauth)</a> · <a href="/catalog#iron">Catalog record</a> · <a href="/map">Port map</a> · <a href="/docs/">All guides</a></li>
+    </ul>
+    <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="/catalog#iron">Catalog record</a> · <a href="https://github.com/Bindles/iron">Source on GitHub</a></p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap row">
+    <p>© 2026 Bindles. MIT licensed. <a href="/map">Map</a> · <a href="/docs/">Docs</a> · <a href="/blog/">Blog</a></p>
+    <p><a href="https://github.com/Bindles/rust-ports">Source</a> · <a href="https://github.com/Bindles/bindles#rust-ports-rustports">Bindles map</a></p>
+  </div>
+</footer>
+</body>
+</html>

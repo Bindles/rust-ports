@@ -40,29 +40,13 @@
       <a href="https://github.com/Bindles/acts-as-list/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
-    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#rails-to-rust">Rails to Rust</a> · <a href="#quick-start">Quick start</a> · <a href="#rules">Rules</a> · <a href="#limits">Limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
-<p>Dense ordered lists and scoped lists with move operations for Rust.</p>
-<p><strong>Ports:</strong> the <a href="https://github.com/brendon/acts_as_list"><code>acts_as_list</code></a> gem.</p>
-<p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
-<h2 id="install">Install</h2>
-<p>Not on crates.io yet. Use a git dependency:</p>
-<pre><code>[dependencies]
-acts-as-list = { git = "https://github.com/Bindles/acts-as-list" }</code></pre>
-<p>Zero third-party runtime dependencies. Version 0.1.0; the core is framework-neutral.</p>
+    <p class="toc"><strong>On this page:</strong> <a href="#status">Status</a> · <a href="#rails-to-rust">Rails to Rust</a> · <a href="#quick-start">Quick start</a> · <a href="#rules">Rules</a> · <a href="#api">API</a> · <a href="#limits">Limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+<p>Dense ordered lists and scoped lists with move operations, for Rust.</p>
+<p>A Rust port of the <a href="https://github.com/brendon/acts_as_list"><code>acts_as_list</code></a> gem. Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
+<h2 id="status">Status</h2>
+<p>Version 0.1.0. One crate, no dependencies, tests on stable Rust. The core is framework-neutral and enables <code>#![forbid(unsafe_code)]</code> and <code>#![warn(missing_docs)]</code>.</p>
 <h2 id="rails-to-rust">Rails to Rust</h2>
-<div class="table-wrap"><table><thead><tr><th>acts_as_list gem</th><th>This crate</th></tr></thead><tbody>
-<tr><td><code>acts_as_list</code> on a model with a <code>position</code> column</td><td>one <code>List&lt;Id&gt;</code> value per list</td></tr>
-<tr><td><code>acts_as_list scope: :todo_list</code></td><td>one <code>List&lt;Id&gt;</code> per scope in <code>ScopedLists</code></td></tr>
-<tr><td><code>position</code> (1-based)</td><td><code>position(&amp;id)</code> returns <code>Option&lt;usize&gt;</code></td></tr>
-<tr><td><code>higher_item</code>, <code>lower_item</code></td><td><code>higher(&amp;id)</code>, <code>lower(&amp;id)</code></td></tr>
-<tr><td><code>higher_items</code>, <code>lower_items</code></td><td><code>above(&amp;id)</code>, <code>below(&amp;id)</code></td></tr>
-<tr><td><code>first?</code>, <code>last?</code>, <code>in_list?</code></td><td><code>is_first</code>, <code>is_last</code>, <code>contains</code></td></tr>
-<tr><td><code>insert_at(n)</code></td><td><code>insert(id, n)</code> (0 or past the end clamps)</td></tr>
-<tr><td><code>move_higher</code>, <code>move_lower</code></td><td><code>move_higher</code>, <code>move_lower</code></td></tr>
-<tr><td><code>move_to_top</code>, <code>move_to_bottom</code></td><td><code>move_to_top</code>, <code>move_to_bottom</code></td></tr>
-<tr><td><code>remove_from_list</code></td><td><code>remove(&amp;id)</code></td></tr>
-<tr><td><code>add_new_at: :bottom</code></td><td><code>push(id)</code></td></tr>
-</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>acts_as_list gem</th><th>this crate</th></tr></thead><tbody><tr><td><code>acts_as_list</code> on a model with a <code>position</code> column</td><td>one <code>List&lt;Id&gt;</code> value per list</td></tr><tr><td><code>acts_as_list scope: :todo_list</code></td><td>one <code>List&lt;Id&gt;</code> per scope in <code>ScopedLists</code></td></tr><tr><td><code>position</code> (1-based)</td><td><code>position(&amp;id)</code> returns <code>Option&lt;usize&gt;</code></td></tr><tr><td><code>higher_item</code>, <code>lower_item</code></td><td><code>higher(&amp;id)</code>, <code>lower(&amp;id)</code></td></tr><tr><td><code>higher_items</code>, <code>lower_items</code></td><td><code>above(&amp;id)</code>, <code>below(&amp;id)</code></td></tr><tr><td><code>first?</code>, <code>last?</code>, <code>in_list?</code></td><td><code>is_first</code>, <code>is_last</code>, <code>contains</code></td></tr><tr><td><code>insert_at(n)</code></td><td><code>insert(id, n)</code> (0 or past the end clamps)</td></tr><tr><td><code>move_higher</code>, <code>move_lower</code></td><td><code>move_higher</code>, <code>move_lower</code></td></tr><tr><td><code>move_to_top</code>, <code>move_to_bottom</code></td><td><code>move_to_top</code>, <code>move_to_bottom</code></td></tr><tr><td><code>remove_from_list</code></td><td><code>remove(&amp;id)</code></td></tr><tr><td><code>add_new_at: :bottom</code></td><td><code>push(id)</code></td></tr></tbody></table></div>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use acts_as_list::{List, ScopedLists};
 
@@ -79,28 +63,18 @@ boards.list_mut("work").push(1);
 boards.list_mut("home").push(1);
 assert_eq!(boards.scope_count(), 2);</code></pre>
 <h2 id="rules">Rules</h2>
-<ul>
-<li>Positions are 1-based and dense. Every move keeps them free of gaps.</li>
-<li><code>push</code> adds at the bottom. <code>insert</code> clamps position 0 to 1 and a position past the end to the new bottom.</li>
-<li><code>push</code> and <code>insert</code> move an item that is already in the list.</li>
-<li><code>move_higher</code> at the top and <code>move_lower</code> at the bottom do nothing and still return the current position.</li>
-<li><code>remove</code> closes the gap and returns the old position.</li>
-<li>A missing id returns <code>None</code> from every operation that takes an id.</li>
-<li><code>above</code> and <code>below</code> return slices; a top or bottom item gets an empty slice.</li>
-<li>Each scope in <code>ScopedLists</code> has its own independent list.</li>
-</ul>
+<ul><li>Positions are 1-based and dense. Every move keeps them free of gaps.</li><li><code>push</code> adds at the bottom. <code>insert</code> clamps position 0 to 1 and a position past the end to the new bottom.</li><li><code>push</code> and <code>insert</code> move an item that is already in the list.</li><li><code>move_higher</code> at the top and <code>move_lower</code> at the bottom do nothing and still return the current position.</li><li><code>remove</code> closes the gap and returns the old position.</li><li>A missing id returns <code>None</code> from every operation that takes an id.</li><li><code>above</code> and <code>below</code> return slices; a top or bottom item gets an empty slice.</li><li>Each scope in <code>ScopedLists</code> has its own independent list.</li></ul>
+<h2 id="api">API</h2>
+<p><code>List&lt;Id&gt;</code> is a cloneable vector of items with 1-based positions:</p>
+<div class="table-wrap"><table><thead><tr><th>Method</th><th>Returns</th><th>Description</th></tr></thead><tbody><tr><td><code>new</code>, <code>default</code></td><td><code>List&lt;Id&gt;</code></td><td>An empty list.</td></tr><tr><td><code>len</code>, <code>is_empty</code></td><td><code>usize</code>, <code>bool</code></td><td>Item count and emptiness.</td></tr><tr><td><code>items</code></td><td><code>&amp;[Id]</code></td><td>The items from top to bottom.</td></tr><tr><td><code>first</code>, <code>last</code></td><td><code>Option&lt;&amp;Id&gt;</code></td><td>The top or bottom item.</td></tr><tr><td><code>item_at(position)</code></td><td><code>Option&lt;&amp;Id&gt;</code></td><td>The item at a 1-based position; 0 and past-the-end return <code>None</code>.</td></tr><tr><td><code>position</code>, <code>contains</code></td><td><code>Option&lt;usize&gt;</code>, <code>bool</code></td><td>Find an item and its 1-based position.</td></tr><tr><td><code>is_first</code>, <code>is_last</code></td><td><code>bool</code></td><td>Whether a present item is at the top or bottom.</td></tr><tr><td><code>push</code>, <code>insert</code></td><td><code>usize</code></td><td>Add or move an item and return its new position.</td></tr><tr><td><code>remove</code></td><td><code>Option&lt;usize&gt;</code></td><td>Remove an item, close the gap and return its old position.</td></tr><tr><td><code>move_higher</code>, <code>move_lower</code></td><td><code>Option&lt;usize&gt;</code></td><td>Move one place and return the position; edges are no-ops.</td></tr><tr><td><code>move_to_top</code>, <code>move_to_bottom</code></td><td><code>Option&lt;usize&gt;</code></td><td>Move to an edge and return the position.</td></tr><tr><td><code>higher</code>, <code>lower</code></td><td><code>Option&lt;&amp;Id&gt;</code></td><td>The adjacent item above or below.</td></tr><tr><td><code>above</code>, <code>below</code></td><td><code>Option&lt;&amp;[Id]&gt;</code></td><td>Slice above or below the item; an edge returns an empty slice.</td></tr></tbody></table></div>
+<p><code>ScopedLists&lt;Scope, Id&gt;</code> stores independent <code>List&lt;Id&gt;</code> values keyed by scope. Use <code>new</code>/<code>default</code>, <code>list_mut(scope)</code> (creates on demand), <code>get(&amp;scope)</code> and <code>scope_count()</code>. Every operation that takes an id returns <code>None</code> when the id is missing.</p>
 <h2 id="limits">Limits</h2>
-<ul>
-<li>The list lives in memory. There is no database column, no callback and no <code>position</code> attribute on a model.</li>
-<li><code>top_of_list: 0</code>, non-dense lists with gaps, custom position columns and <code>acts_as_list_no_update</code> blocks are not ported.</li>
-<li>There are no timestamps, no touch callbacks and no sequential-update mode for unique constraints. A caller that stores positions writes the new order itself.</li>
-</ul>
+<ul><li>The list lives in memory. There is no database column, no callback and no <code>position</code> attribute on a model.</li><li><code>top_of_list: 0</code>, non-dense lists with gaps, custom position columns and <code>acts_as_list_no_update</code> blocks are not ported.</li><li>There are no timestamps, no touch callbacks and no sequential-update mode for unique constraints. A caller that stores positions writes the new order itself.</li></ul>
 <h2 id="tests">Tests</h2>
-<pre><code>cargo fmt --all -- --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all-features</code></pre>
+<pre><code>cargo test</code></pre>
+<p>CI runs <code>cargo fmt --check</code>, <code>cargo clippy --all-targets --all-features -- -D warnings</code> and <code>cargo test --all-features</code> on every push.</p>
 <h2 id="license">License</h2>
-<p>MIT. See <a href="https://github.com/Bindles/acts-as-list/blob/main/LICENSE">LICENSE</a>.</p>
+<p>MIT.</p>
     <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/acts-as-list">Source on GitHub</a></p>
   </article>
 </main>

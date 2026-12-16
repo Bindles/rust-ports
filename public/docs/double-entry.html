@@ -40,27 +40,13 @@
       <a href="https://github.com/Bindles/double-entry/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
-    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#rails-to-rust">Rails to Rust</a> · <a href="#quick-start">Quick start</a> · <a href="#rules">Rules</a> · <a href="#limits">Limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
-<p>An in-memory double-entry ledger with accounts, transfers, lines and running balances for Rust.</p>
-<p><strong>Ports:</strong> the <a href="https://github.com/envato/double_entry"><code>double_entry</code></a> gem.</p>
-<p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
-<h2 id="install">Install</h2>
-<p>Not on crates.io yet. Use a git dependency:</p>
-<pre><code>[dependencies]
-double-entry = { git = "https://github.com/Bindles/double-entry" }</code></pre>
-<p>Zero third-party runtime dependencies. Version 0.1.0; the core is framework-neutral.</p>
+    <p class="toc"><strong>On this page:</strong> <a href="#status">Status</a> · <a href="#rails-to-rust">Rails to Rust</a> · <a href="#quick-start">Quick start</a> · <a href="#rules">Rules</a> · <a href="#api">API</a> · <a href="#limits">Limits</a> · <a href="#roadmap">Roadmap</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+<p>An in-memory double-entry ledger with accounts, transfers, lines and running balances, for Rust.</p>
+<p>A Rust port of the <a href="https://github.com/envato/double_entry"><code>double_entry</code></a> gem. Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
+<h2 id="status">Status</h2>
+<p>Version 0.1.0. One crate, no dependencies, tests on stable Rust. The core is framework-neutral and enables <code>#![forbid(unsafe_code)]</code> and <code>#![warn(missing_docs)]</code>.</p>
 <h2 id="rails-to-rust">Rails to Rust</h2>
-<div class="table-wrap"><table><thead><tr><th>double_entry gem</th><th>This crate</th></tr></thead><tbody>
-<tr><td><code>config.define_accounts</code></td><td><code>Config::new().account(...)</code></td></tr>
-<tr><td><code>accounts.define(positive_only: true)</code></td><td>the third argument of <code>Config::account</code></td></tr>
-<tr><td><code>accounts.define(currency: "AUD")</code></td><td>the currency argument of <code>Config::account</code></td></tr>
-<tr><td><code>config.define_transfers</code></td><td><code>Config::transfer(from, to, code)</code></td></tr>
-<tr><td><code>DoubleEntry.account(:savings, scope: user)</code></td><td><code>Account::new("savings", "user:1")</code></td></tr>
-<tr><td><code>DoubleEntry.transfer(amount, from:, to:, code:, metadata:)</code></td><td><code>ledger.transfer(TransferRequest::new(...))</code></td></tr>
-<tr><td><code>account.balance</code></td><td><code>ledger.balance(&amp;account)</code></td></tr>
-<tr><td>lines table</td><td><code>ledger.lines(&amp;account)</code>, <code>ledger.all_lines()</code></td></tr>
-<tr><td><code>Validation::LineCheck</code></td><td>not ported yet</td></tr>
-</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>double_entry gem</th><th>this crate</th></tr></thead><tbody><tr><td><code>config.define_accounts</code></td><td><code>Config::new().account(...)</code></td></tr><tr><td><code>accounts.define(positive_only: true)</code></td><td>the third argument of <code>Config::account</code></td></tr><tr><td><code>accounts.define(currency: "AUD")</code></td><td>the currency argument of <code>Config::account</code></td></tr><tr><td><code>config.define_transfers</code></td><td><code>Config::transfer(from, to, code)</code></td></tr><tr><td><code>DoubleEntry.account(:savings, scope: user)</code></td><td><code>Account::new("savings", "user:1")</code></td></tr><tr><td><code>DoubleEntry.transfer(amount, from:, to:, code:, metadata:)</code></td><td><code>ledger.transfer(TransferRequest::new(...))</code></td></tr><tr><td><code>account.balance</code></td><td><code>ledger.balance(&amp;account)</code></td></tr><tr><td>lines table</td><td><code>ledger.lines(&amp;account)</code>, <code>ledger.all_lines()</code></td></tr><tr><td><code>Validation::LineCheck</code></td><td>not ported yet</td></tr></tbody></table></div>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use double_entry::{Account, Config, Ledger, TransferRequest};
 
@@ -78,30 +64,22 @@ let transfer = ledger.transfer(deposit).expect("transfer");
 assert_eq!(transfer.id, 1);
 assert_eq!(ledger.balance(&amp;Account::new("savings", "user:1")), Ok(500));</code></pre>
 <h2 id="rules">Rules</h2>
-<ul>
-<li>Amounts are <code>i64</code> minor units, such as cents. A transfer amount must be positive.</li>
-<li>A transfer needs a configured source account identifier, destination account identifier and business code. Anything else is rejected.</li>
-<li>Source and destination must be different accounts and must use the same currency.</li>
-<li>Every accepted transfer writes two lines: a negative line on the source and a positive line on the destination. Both carry the running balance after the line, the currency, the code and a copy of the metadata.</li>
-<li>A <code>positive_only</code> source account refuses a transfer that would make its balance negative. Other accounts may go negative.</li>
-<li>Validation, the balance checks and the overflow checks finish before the ledger changes. A rejected transfer leaves no line, no balance change and no transfer id behind.</li>
-<li>An account with no lines has balance 0. An account identifier missing from the configuration gives <code>LedgerError::UnknownAccount</code>.</li>
-<li>An empty scope is an unscoped account. Its balance is separate from every scoped account.</li>
-</ul>
+<ul><li>Amounts are <code>i64</code> minor units, such as cents. A transfer amount must be positive.</li><li>A transfer needs a configured source account identifier, destination account identifier and business code. Anything else is rejected.</li><li>Source and destination must be different accounts and must use the same currency.</li><li>Every accepted transfer writes two lines: a negative line on the source and a positive line on the destination. Both carry the running balance after the line, the currency, the code and a copy of the metadata.</li><li>A <code>positive_only</code> source account refuses a transfer that would make its balance negative. Other accounts may go negative.</li><li>Validation, the balance checks and the overflow checks finish before the ledger changes. A rejected transfer leaves no line, no balance change and no transfer id behind.</li><li>An account with no lines has balance 0. An account identifier missing from the configuration gives <code>LedgerError::UnknownAccount</code>.</li><li>An empty scope is an unscoped account. Its balance is separate from every scoped account.</li></ul>
+<h2 id="api">API</h2>
+<p>Build a <code>Config</code> with builder calls: <code>Config::new()</code>, <code>account(identifier, currency, positive_only)</code>, <code>transfer(from, to, code)</code> and <code>account_def(id)</code>. <code>AccountDef::positive_only()</code> is the builder form for one account definition.</p>
+<p><code>Account::new(identifier, scope)</code> creates a scoped account and <code>Account::unscoped(identifier)</code> creates an account with an empty scope. <code>TransferRequest::new(amount, from, to, code)</code> accepts <code>with_metadata(key, value)</code>.</p>
+<p><code>Ledger</code> methods:</p>
+<div class="table-wrap"><table><thead><tr><th>Method</th><th>Returns</th><th>Description</th></tr></thead><tbody><tr><td><code>new(config)</code>, <code>config</code></td><td><code>Ledger</code>, <code>&amp;Config</code></td><td>Create or inspect the ledger.</td></tr><tr><td><code>transfer(request)</code></td><td><code>Result&lt;Transfer, LedgerError&gt;</code></td><td>Validate, check balances and record two lines.</td></tr><tr><td><code>balance(&amp;account)</code></td><td><code>Result&lt;i64, LedgerError&gt;</code></td><td>Running balance; configured accounts with no lines are 0.</td></tr><tr><td><code>lines(&amp;account)</code></td><td><code>Vec&lt;&amp;Line&gt;</code></td><td>That account's lines in recording order, read from a per-account index.</td></tr><tr><td><code>all_lines</code>, <code>transfers</code></td><td><code>&amp;[Line]</code>, <code>&amp;[Transfer]</code></td><td>Every line or transfer in order.</td></tr></tbody></table></div>
+<p><code>Transfer</code> and <code>Line</code> expose the fields listed above. <code>LedgerError</code> covers <code>InvalidAmount</code>, <code>SameAccount</code>, <code>UnknownAccount</code>, <code>TransferNotAllowed</code>, <code>CurrencyMismatch</code>, <code>InsufficientFunds</code> and <code>Overflow</code>; it implements <code>Display</code> and <code>std::error::Error</code>.</p>
 <h2 id="limits">Limits</h2>
-<ul>
-<li>The ledger lives in memory. There is no database schema, migration, SQL adapter, persistence or account-balance cache.</li>
-<li><code>&amp;mut self</code> on <code>transfer</code> serializes writers inside one process. There is no <code>lock_accounts</code> block and no multi-process locking.</li>
-<li>Metadata values are strings, not JSON arrays. There is no line check, account fixer or reconciliation job yet.</li>
-<li>Refunds, reversals and scheduled transfers are not ported.</li>
-<li>Axum and Iron adapters, a persistent adapter and <code>Validation::LineCheck</code> are on the port board.</li>
-</ul>
+<ul><li>The ledger lives in memory. There is no database schema, migration, SQL adapter, persistence or account-balance cache.</li><li><code>&amp;mut self</code> on <code>transfer</code> serializes writers inside one process. There is no <code>lock_accounts</code> block and no multi-process locking.</li><li>Metadata values are strings, not JSON arrays. There is no line check, account fixer or reconciliation job yet.</li><li>Refunds, reversals and scheduled transfers are not ported.</li></ul>
+<h2 id="roadmap">Roadmap</h2>
+<ul><li>Axum and Iron adapters around the ledger core.</li><li>A persistent adapter card and <code>Validation::LineCheck</code> on the port board.</li></ul>
 <h2 id="tests">Tests</h2>
-<pre><code>cargo fmt --all -- --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all-features</code></pre>
+<pre><code>cargo test</code></pre>
+<p>CI runs <code>cargo fmt --check</code>, <code>cargo clippy --all-targets --all-features -- -D warnings</code> and <code>cargo test --all-features</code> on every push.</p>
 <h2 id="license">License</h2>
-<p>MIT. See <a href="https://github.com/Bindles/double-entry/blob/main/LICENSE">LICENSE</a>.</p>
+<p>MIT.</p>
     <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/double-entry">Source on GitHub</a></p>
   </article>
 </main>

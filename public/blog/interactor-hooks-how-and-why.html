@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>interactor (hooks): how it works, and why — Bindles Rust</title>
-  <meta name="description" content="Service objects with typed shared state, before/after/around hooks, organizers and reverse rollback, with zero dependencies.">
+  <meta name="description" content="Service objects with typed state, before/after/around hooks, organizers and reverse rollback, with zero dependencies.">
   <meta name="theme-color" content="#0b0d10">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
@@ -30,13 +30,14 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 3 min read · Rails gem port</p>
     <h1>interactor (hooks): how it works, and why</h1>
-    <p class="sub">Service objects with typed shared state, before/after/around hooks, organizers and reverse rollback, with zero dependencies.</p>
-<p>Service objects with a shared context, hooks, organizers and rollback for Rust.</p>
-<p><strong>Ports:</strong> the <a href="https://github.com/collectiveidea/interactor"><code>interactor</code></a> gem. This crate gives the context a typed <code>State</code>, adds hooks and has no dependencies. A second crate for the same gem lives at <a href="https://github.com/Bindles/interactor-rs">Bindles/interactor-rs</a>, with its own guide at <a href="/docs/interactor">/docs/interactor</a>.</p>
+    <p class="sub">Service objects with typed state, before/after/around hooks, organizers and reverse rollback, with zero dependencies.</p>
+<p>Service objects with a shared context, hooks, organizers and rollback, for Rust.</p>
+<p>A Rust port of the <a href="https://github.com/collectiveidea/interactor"><code>interactor</code></a> gem. Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
+<p><strong>Ports:</strong> <code>interactor</code> gem: typed state, hooks, organizers and rollback. A second crate for the same gem, next to <code>interactor-rs</code> above.</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>An interactor is one small unit of work over a shared context. This crate runs each step through hooks: <code>around</code> opens, <code>before</code> runs, <code>call</code> runs, <code>after</code> runs only on success, and <code>around</code> closes. An <code>Organizer</code> runs steps in order and unrolls the chain when one fails: it rolls back the completed steps in reverse order, does not run the failing step's rollback or <code>after</code> hook, and does not start later steps. The context carries a typed state and an optional <code>Failure</code> with an error key, a message, or both.</p>
+<p>Service objects with typed state, before/after/around hooks, organizers and reverse rollback, with zero dependencies. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use interactor::{Context, Failure, Interactor, Organizer};
 
@@ -65,21 +66,17 @@ let ctx = organizer.call(Context::new(1_000));
 assert!(ctx.success());
 assert_eq!(ctx.into_state(), 500);</code></pre>
 <p><code>invoke(&amp;step, state)</code> runs one interactor and returns a <code>Context</code>.</p>
+<h2 id="status">Status</h2>
+<p>Version 0.1.0. One crate, no dependencies, tests on stable Rust. The core is framework-neutral and enables <code>#![forbid(unsafe_code)]</code> and <code>#![warn(missing_docs)]</code>. An Axum layer, an Iron battery and a Laravel-shaped adapter are later cards.</p>
+<h2 id="rails-to-rust">Rails to Rust</h2>
+<div class="table-wrap"><table><thead><tr><th>interactor gem</th><th>this crate</th></tr></thead><tbody><tr><td><code>include Interactor</code> and <code>def call</code></td><td><code>impl Interactor</code> with <code>fn call</code></td></tr><tr><td><code>context.user = user</code></td><td><code>ctx.state_mut()</code> over your own state type</td></tr><tr><td><code>context.fail!(error: "...")</code></td><td><code>return Err(ctx.fail(...))</code></td></tr><tr><td><code>context.failure?</code></td><td><code>ctx.failure()</code></td></tr><tr><td><code>before { ... }</code></td><td><code>fn before</code></td></tr><tr><td><code>after { ... }</code></td><td><code>fn after</code> (runs only on success)</td></tr><tr><td><code>around { \|i\| ... }</code></td><td><code>fn around</code> with <code>next(ctx)</code></td></tr><tr><td><code>include Interactor::Organizer</code></td><td><code>Organizer::new().with(...)</code></td></tr><tr><td><code>rollback</code> on completed steps, in reverse</td><td><code>fn rollback</code> on completed steps, in reverse</td></tr></tbody></table></div>
+<p>Hooks wrap in this order: <code>around</code> opens, <code>before</code> runs, <code>call</code> runs, <code>after</code> runs on success, <code>around</code> closes.</p>
 <h2 id="failure-rules">Failure rules</h2>
-<ul>
-<li>The failing step does not run <code>rollback</code>. Its <code>after</code> hook does not run.</li>
-<li>Completed steps are rolled back in reverse order.</li>
-<li>Steps after the failing step do not run.</li>
-<li>A returned <code>Err</code> is recorded on the context when the step did not call <code>ctx.fail</code> itself.</li>
-<li><code>Failure</code> carries an optional <code>error</code> key and an optional <code>message</code>, like the gem's <code>context.error</code> and <code>context.message</code>.</li>
-</ul>
+<ul><li>The failing step does not run <code>rollback</code>. Its <code>after</code> hook does not run.</li><li>Completed steps are rolled back in reverse order.</li><li>Steps after the failing step do not run.</li><li>A returned <code>Err</code> is recorded on the context when the step did not call <code>ctx.fail</code> itself.</li><li><code>Failure</code> carries an optional <code>error</code> key and an optional <code>message</code>, like the gem's <code>context.error</code> and <code>context.message</code>.</li></ul>
 <h2 id="limits">Limits</h2>
-<ul>
-<li>Hooks are trait methods, not registered lists. One <code>before</code> method can call several helpers; hook order inside it is yours.</li>
-<li><code>around</code> is a normal Rust method. Use <code>next(ctx)</code> to continue the step.</li>
-<li>There is no exception unwinding. A panic is not a failure and rolls nothing back.</li>
-<li>No async trait and no I/O. Callers wrap the work in their runtime. Axum and Iron adapters are later cards.</li>
-</ul>
+<ul><li>Hooks are trait methods, not registered lists. One <code>before</code> method can call several helpers; hook order inside it is yours.</li><li><code>around</code> is a normal Rust method. Use <code>next(ctx)</code> to continue the step.</li><li>There is no exception unwinding. A panic is not a failure and rolls nothing back.</li><li>No async trait and no I/O. Callers wrap the work in their runtime.</li></ul>
+<h2 id="roadmap">Roadmap</h2>
+<ul><li>Axum handler glue and an Iron battery card on the port board.</li><li>A framework adapter crate once the target framework exists.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
 <p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/interactor-hooks">interactor (hooks) guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/interactor">source on GitHub</a>, or the <a href="https://github.com/Bindles/interactor/archive/refs/heads/main.tar.gz">source archive</a>.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/interactor-hooks">Read the interactor (hooks) guide</a> · <a href="https://github.com/Bindles/interactor">Source on GitHub</a></p>

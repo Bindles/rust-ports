@@ -33,10 +33,11 @@
     <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
     <h1>acts-as-list: how it works, and why</h1>
     <p class="sub">Dense ordered lists with move operations and scoped lists shaped like the acts_as_list gem.</p>
-<p>Dense ordered lists and scoped lists with move operations for Rust.</p>
-<p><strong>Ports:</strong> the <a href="https://github.com/brendon/acts_as_list"><code>acts_as_list</code></a> gem.</p>
+<p>Dense ordered lists and scoped lists with move operations, for Rust.</p>
+<p>A Rust port of the <a href="https://github.com/brendon/acts_as_list"><code>acts_as_list</code></a> gem. Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
+<p><strong>Ports:</strong> <a href="https://github.com/brendon/acts_as_list"><code>acts_as_list</code></a> gem (dense 1-based positions, move operations, scopes).</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>Rails models often carry a 1-based <code>position</code> column and a set of move helpers. This crate keeps that shape as one <code>List&lt;Id&gt;</code> value: positions stay dense, moves reorder the items, and <code>ScopedLists</code> gives each scope its own independent list. The core is in memory and has no dependencies, so a caller can adapt it to a database table.</p>
+<p>Dense ordered lists with move operations and scoped lists shaped like the acts_as_list gem. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use acts_as_list::{List, ScopedLists};
 
@@ -52,22 +53,16 @@ let mut boards: ScopedLists&lt;&amp;str, u32&gt; = ScopedLists::new();
 boards.list_mut("work").push(1);
 boards.list_mut("home").push(1);
 assert_eq!(boards.scope_count(), 2);</code></pre>
+<h2 id="status">Status</h2>
+<p>Version 0.1.0. One crate, no dependencies, tests on stable Rust. The core is framework-neutral and enables <code>#![forbid(unsafe_code)]</code> and <code>#![warn(missing_docs)]</code>.</p>
+<h2 id="rails-to-rust">Rails to Rust</h2>
+<div class="table-wrap"><table><thead><tr><th>acts_as_list gem</th><th>this crate</th></tr></thead><tbody><tr><td><code>acts_as_list</code> on a model with a <code>position</code> column</td><td>one <code>List&lt;Id&gt;</code> value per list</td></tr><tr><td><code>acts_as_list scope: :todo_list</code></td><td>one <code>List&lt;Id&gt;</code> per scope in <code>ScopedLists</code></td></tr><tr><td><code>position</code> (1-based)</td><td><code>position(&amp;id)</code> returns <code>Option&lt;usize&gt;</code></td></tr><tr><td><code>higher_item</code>, <code>lower_item</code></td><td><code>higher(&amp;id)</code>, <code>lower(&amp;id)</code></td></tr><tr><td><code>higher_items</code>, <code>lower_items</code></td><td><code>above(&amp;id)</code>, <code>below(&amp;id)</code></td></tr><tr><td><code>first?</code>, <code>last?</code>, <code>in_list?</code></td><td><code>is_first</code>, <code>is_last</code>, <code>contains</code></td></tr><tr><td><code>insert_at(n)</code></td><td><code>insert(id, n)</code> (0 or past the end clamps)</td></tr><tr><td><code>move_higher</code>, <code>move_lower</code></td><td><code>move_higher</code>, <code>move_lower</code></td></tr><tr><td><code>move_to_top</code>, <code>move_to_bottom</code></td><td><code>move_to_top</code>, <code>move_to_bottom</code></td></tr><tr><td><code>remove_from_list</code></td><td><code>remove(&amp;id)</code></td></tr><tr><td><code>add_new_at: :bottom</code></td><td><code>push(id)</code></td></tr></tbody></table></div>
 <h2 id="rules">Rules</h2>
-<ul>
-<li>Positions are 1-based and dense. Every move keeps them free of gaps.</li>
-<li><code>push</code> adds at the bottom; <code>insert</code> clamps position 0 to 1 and a position past the end to the new bottom. Both move an item that is already present.</li>
-<li><code>move_higher</code> at the top and <code>move_lower</code> at the bottom do nothing and still return the current position.</li>
-<li><code>remove</code> closes the gap and returns the old position. A missing id returns <code>None</code>.</li>
-<li><code>above</code> and <code>below</code> return slices; a top or bottom item gets an empty slice. Each scope in <code>ScopedLists</code> is independent.</li>
-</ul>
+<ul><li>Positions are 1-based and dense. Every move keeps them free of gaps.</li><li><code>push</code> adds at the bottom. <code>insert</code> clamps position 0 to 1 and a position past the end to the new bottom.</li><li><code>push</code> and <code>insert</code> move an item that is already in the list.</li><li><code>move_higher</code> at the top and <code>move_lower</code> at the bottom do nothing and still return the current position.</li><li><code>remove</code> closes the gap and returns the old position.</li><li>A missing id returns <code>None</code> from every operation that takes an id.</li><li><code>above</code> and <code>below</code> return slices; a top or bottom item gets an empty slice.</li><li>Each scope in <code>ScopedLists</code> has its own independent list.</li></ul>
 <h2 id="limits">Limits</h2>
-<ul>
-<li>In memory only: there is no database column, model callback or <code>position</code> attribute. A caller that stores positions writes the new order itself.</li>
-<li><code>top_of_list: 0</code>, non-dense lists with gaps, custom position columns, <code>acts_as_list_no_update</code> blocks, timestamps and touch callbacks are not ported.</li>
-<li>There is no sequential-update mode for unique constraints.</li>
-</ul>
+<ul><li>The list lives in memory. There is no database column, no callback and no <code>position</code> attribute on a model.</li><li><code>top_of_list: 0</code>, non-dense lists with gaps, custom position columns and <code>acts_as_list_no_update</code> blocks are not ported.</li><li>There are no timestamps, no touch callbacks and no sequential-update mode for unique constraints. A caller that stores positions writes the new order itself.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/acts-as-list">acts-as-list guide</a> for install steps, the Rails mapping table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/acts-as-list">source on GitHub</a>, or the <a href="https://github.com/Bindles/acts-as-list/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/acts-as-list">acts-as-list guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/acts-as-list">source on GitHub</a>, or the <a href="https://github.com/Bindles/acts-as-list/archive/refs/heads/main.tar.gz">source archive</a>.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/acts-as-list">Read the acts-as-list guide</a> · <a href="https://github.com/Bindles/acts-as-list">Source on GitHub</a></p>
   </article>
 </main>
