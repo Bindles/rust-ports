@@ -64,7 +64,7 @@ test("the unified catalog has one detailed record per port", async () => {
   const catalog = await readFile(join(publicDir, "catalog.html"), "utf8");
   expect((catalog.match(/<h3 id="/g) || []).length).toBe(111);
   expect(catalog).toContain('id="ironauth"');
-  expect(catalog).toContain("Pending standalone repositories (7)");
+  expect(catalog).toContain("Pending standalone repositories (0)");
   const guides = pages
     .filter((p) => p.startsWith("docs/") && p !== "docs/index.html")
     .map((p) => p.slice(5, -5));

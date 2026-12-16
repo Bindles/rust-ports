@@ -9,7 +9,7 @@ boards now live in the two workspaces:
   their contracts, card briefs and backlog.
 - `Bindles/rust-ports/TOP20.md` — the top 20 Rails wave that supplied many of
   the original GEM crates.
-- `docs/PUBLICATION.md` in `rails-ports` — every live and pending repository,
+- `docs/PUBLICATION.md` in `rails-ports` — every published repository,
   guide and how-and-why post.
 
 Current site totals (16 December 2026): **106 new port records**
@@ -69,7 +69,7 @@ site.
 | GEM-39 | Iron adapter shims | planned | Not tracked on the current board. |
 | GEM-40 | `larevl-rs` adapters | blocked | `Bindles/larevl-rs` returns 404. |
 | GEM-41 | Site pages and tests | done | The site now has 231 pages with tests and a link checker. |
-| GEM-42 | Release and Bindles map | partial | Checklist, map README, scorecard and publication docs are updated; crates.io publish and new repositories wait for owner credentials and GitHub's rate limit. |
+| GEM-42 | Release and Bindles map | partial | Checklist, map README, scorecard and publication docs are updated; crates.io publish waits for owner credentials. |
 
 ## Ground rules kept from this plan
 
@@ -84,11 +84,9 @@ site.
 
 ## What is not done
 
-- No crate is published to crates.io. Standalone repository creation for the
-  7 pending standalone repositories (7 Rails,
-  0 Python) waits behind GitHub's repository creation limit;
-  their source lives in `rails-ports` and all links point there until the
-  repositories exist.
+- No crate is published to crates.io. All 106 new port records have live standalone
+  repositories on GitHub; their source lives on GitHub and the workspace crates
+  also live in `rails-ports`.
 - Separate Axum, Iron and `larevl-rs` adapter crates are not part of the current
   board; web-aware crates expose their own optional `axum` feature.
 - `Bindles/rack-attack` remains private and unchanged.

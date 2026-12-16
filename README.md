@@ -10,8 +10,7 @@ no JavaScript, no tracking, no external assets, no client-side routing.
 Part of [#rustports](https://github.com/Bindles/bindles#rust-ports-rustports).
 
 The original GEM workload plan and its mapping to the current boards live in
-[WORKLOAD.md](WORKLOAD.md). The single detailed list of every port, pending
-stragglers included, is the unified catalog: <https://bindles-rust-ports-7k5h3q.freebuff.site/catalog>
+[WORKLOAD.md](WORKLOAD.md). The single detailed list of every port is the unified catalog: <https://bindles-rust-ports-7k5h3q.freebuff.site/catalog>
 (also linked from the map, docs index and blog index).
 
 ## Live site
@@ -22,12 +21,9 @@ The earlier copies, <https://rust-ports-bnb0zs.freebuff.site> and
 <https://bindles-rust-ports-qr8ppo.freebuff.site>, remain online with the
 older pages. The current site includes all earlier pages plus the new map,
 110 guides, 112 how-and-why posts and 106 source archives.
-60 of 67 Rails ports and 39 of
-39 Python ports have live standalone repositories; the other
-7 are queued behind GitHub's repository limit and listed in
-`docs/PUBLICATION.md`. Every crate has a README, guide, how-and-why post and
-source archive, and links use the workspace source when a standalone repository
-is still pending.
+All 67 Rails ports and 39 Python ports have live
+standalone repositories. Every crate has a README, guide, how-and-why post and
+source archive, and links go to the standalone GitHub repositories.
 
 ## Pages
 
@@ -35,7 +31,7 @@ is still pending.
 |---|---|
 | `/` | Landing page: the full set, count cards, all 106 new crates, earlier ports, choices, install. |
 | `/map` | Port map: 110 crates and ironauth with status and links to source, guide and post. |
-| `/catalog` | Unified catalog: all 111 ports on one list with detailed records, pending stragglers, manifest metadata, tests and docs. |
+| `/catalog` | Unified catalog: all 111 ports on one list with detailed records, manifest metadata, tests and docs. |
 | `/docs/` | Guide index: 110 guides, grouped by Rails, Python and earlier ports. |
 | `/docs/<crate>` | Full guide generated from the crate README: install to tests. 106 new pages. |
 | `/docs/active-job`, `/docs/toggles`, `/docs/inbound-email`, `/docs/fictory` | Earlier full guides. |
