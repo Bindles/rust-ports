@@ -40,7 +40,7 @@
       <a href="https://github.com/Bindles/enumerize/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
-    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#detailed-examples">Detailed examples</a> · <a href="#errors-and-edge-cases">Errors and edge cases</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
 <p>Enum attributes for Rust, shaped like the <code>enumerize</code> gem: named values, labels, validation, predicates and value filters.</p>
 <p><strong>Ports:</strong> the <code>enumerize</code> gem.</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
@@ -58,17 +58,48 @@ let status = Enumerize::new()
 assert!(status.valid_value("active"));
 assert_eq!(status.label("active"), Some("Active"));
 assert_eq!(status.label("archived"), Some("archived"));
-assert!(status.predicate("archived", "archived"));</code></pre>
+assert!(status.predicate("archived", "archived"));
+assert_eq!(status.len(), 2);</code></pre>
 <h2 id="api">API</h2>
-<ul><li><code>Enumerize::new</code> and <code>value(name, value, label)</code> to define entries.</li><li><code>values</code>, <code>from_name</code>, <code>from_value</code>, <code>valid_value</code> and <code>label</code> for lookup.</li><li><code>predicate(value, candidate)</code> checks the stored value's enum name.</li><li><code>matching(records, value)</code> returns ids from <code>(id, value)</code> pairs in input order.</li></ul>
+<p><code>EnumValue</code> describes one entry. All fields are public and the type derives <code>Debug</code>, <code>Clone</code>, <code>PartialEq</code> and <code>Eq</code>.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>String</code></td><td>Name used by predicates and name lookups.</td></tr><tr><td><code>value</code></td><td><code>String</code></td><td>Stored value associated with the name.</td></tr><tr><td><code>label</code></td><td><code>String</code></td><td>Display label, defaulting to the name when <code>None</code> was passed.</td></tr></tbody></table></div>
+<p><code>Enumerize</code> is the enum definition. It derives <code>Debug</code>, <code>Clone</code>, <code>Default</code>, <code>PartialEq</code> and <code>Eq</code>.</p>
+<ul><li><code>Enumerize::new()</code> creates an empty definition.</li><li><code>len()</code> returns the number of defined entries and <code>is_empty()</code> reports whether there are none.</li><li><code>value(name, value, label)</code> appends one entry and returns the definition for chaining. When <code>label</code> is <code>None</code>, the name is used. Duplicate names and duplicate stored values are kept.</li><li><code>values()</code> borrows all entries in insertion order.</li><li><code>from_name(name)</code> returns the first entry whose name matches exactly.</li><li><code>from_value(value)</code> returns the first entry whose stored value matches exactly.</li><li><code>valid_value(value)</code> returns true when any entry stores <code>value</code>.</li><li><code>label(value)</code> returns the label of the first entry that stores <code>value</code>.</li><li><code>predicate(value, candidate)</code> returns true when the first entry storing <code>value</code> has the name <code>candidate</code>.</li><li><code>matching(records, value)</code> returns the ids of <code>(id, stored_value)</code> pairs whose stored value equals <code>value</code>, in input order.</li></ul>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Labels fall back to the enum name when <code>label</code> is <code>None</code>.</li><li>Values are strings; numeric-looking values such as <code>"2"</code> are stored exactly as given.</li><li>Lookups and filters compare exact strings, with no trimming or case folding.</li><li>Duplicate names or values are kept in insertion order; <code>from_name</code> and <code>from_value</code> return the first match.</li></ul>
+<ul><li><strong>Names and stored values are separate.</strong> An entry such as <code>("pending", "2", Some("Pending review"))</code> has name <code>pending</code>, stored value <code>2</code> and label <code>Pending review</code>. <code>from_name("pending")</code> finds it; <code>from_value("2")</code> finds it; <code>valid_value("2")</code> is true and <code>valid_value("pending")</code> is false.</li><li>Labels fall back to the enum name only when the label argument is <code>None</code>. Passing <code>Some("")</code> keeps an empty label.</li><li>Values and names are stored as exact strings. Numeric-looking strings such as <code>"2"</code> are not converted to numbers.</li><li>Every lookup compares exact strings with no trimming or case folding. <code>"Active"</code>, <code>"active"</code> and <code>"active "</code> are different values.</li><li>Duplicate names are allowed. <code>from_name</code> returns the first entry; all duplicates stay visible through <code>values()</code>.</li><li>Duplicate stored values are allowed. <code>from_value</code>, <code>label</code> and <code>predicate</code> use the first matching entry.</li><li><code>predicate</code> checks the stored value against an entry, then compares that entry's name with <code>candidate</code>. Passing a name as the first argument does not work unless a stored value has the same text.</li><li><code>matching</code> is a literal filter over the supplied <code>(id, value)</code> pairs. It does not require the value to be defined in the enum and does not transform the input. Duplicate ids are kept if duplicate matching records are supplied.</li><li>Empty names, empty values and empty labels are valid strings and compare exactly.</li><li>Unicode text is preserved as-is.</li><li>A clone is independent and equality compares the full ordered entry list.</li></ul>
+<h2 id="detailed-examples">Detailed examples</h2>
+<p>Look up names, values and labels without confusing them:</p>
+<pre><code>use enumerize::Enumerize;
+
+let status = Enumerize::new()
+    .value("active", "1", Some("Active"))
+    .value("pending", "2", Some("Pending review"));
+
+assert_eq!(status.from_name("pending").unwrap().value, "2");
+assert_eq!(status.from_value("2").unwrap().name, "pending");
+assert_eq!(status.label("2"), Some("Pending review"));
+assert!(status.predicate("2", "pending"));
+assert!(!status.predicate("pending", "pending"));
+assert_eq!(status.from_name("missing"), None);
+assert_eq!(status.label("missing"), None);</code></pre>
+<p>Filter a list of records and keep input order:</p>
+<pre><code>use enumerize::Enumerize;
+
+let status = Enumerize::new()
+    .value("active", "active", Some("Active"))
+    .value("archived", "archived", None);
+let records = [("1", "active"), ("2", "archived"), ("3", "active")];
+assert_eq!(status.matching(&amp;records, "active"), vec!["1", "3"]);
+assert!(status.matching(&amp;records, "ACTIVE").is_empty());</code></pre>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<p>The crate has no error type and no fallible operations. Every lookup returns <code>Option</code> or <code>bool</code>, and <code>matching</code> always returns a vector. An empty definition returns <code>None</code>, <code>false</code>, an empty slice and an empty match list. Duplicate entries never panic; the first matching entry wins for single-value lookups. <code>matching</code> with an empty record slice returns an empty vector.</p>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No Rails model integration, scopes, I18n backend, forms or dirty tracking.</li><li>No derive macro; build the definition once and share it. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>This crate holds the enum definition, labels and lookup helpers. It has no Rails model integration, scopes, I18n backend, forms, validations or dirty tracking.</li><li>There is no derive macro. Build one <code>Enumerize</code> definition and share or clone it.</li><li>Storage, serialization and conversion to application-specific enums stay in caller code.</li><li><code>matching</code> is a simple equality filter, not an ActiveRecord scope.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="tests">Tests</h2>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features</code></pre>
+<p>The suite has 14 integration tests and one runnable doctest. Tests cover empty definitions, duplicate names and values, label fallback, name/value separation, exact comparisons, literal matching, order preservation, Unicode, empty strings and clone equality.</p>
 <h2 id="license">License</h2>
 <p>MIT. See <a href="https://github.com/Bindles/enumerize/blob/main/LICENSE">LICENSE</a>.</p>
     <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/enumerize">Source on GitHub</a></p>

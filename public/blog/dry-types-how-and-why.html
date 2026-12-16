@@ -30,10 +30,10 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 3 min read · Rails gem port</p>
     <h1>dry-types: how it works, and why</h1>
     <p class="sub">Typed coercions and constraints shaped like dry-types: strings, integers, floats, booleans and bounds.</p>
-<p>Typed coercions and constraints for Rust, shaped like <code>dry-types</code>: strict integers and floats, boolean words, filled strings, character lengths and integer bounds.</p>
+<p>Typed coercions and constraints for Rust, shaped like <code>dry-types</code>: strict signed integers and finite floats, boolean words, filled strings, Unicode character lengths and inclusive integer bounds.</p>
 <p><strong>Ports:</strong> the <code>dry-types</code> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
 <p>Typed coercions and constraints shaped like dry-types: strings, integers, floats, booleans and bounds. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
@@ -44,9 +44,31 @@ assert_eq!(to_integer(" 42 "), Ok(42));
 assert_eq!(to_bool("yes"), Ok(true));
 assert_eq!(min_length("hi", 3), Err(TypeError::TooShort(3)));</code></pre>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Integer, float and boolean coercions trim surrounding whitespace first; blank input returns <code>Blank</code>.</li><li>Integers are signed 64-bit. Floats reject <code>NaN</code>, <code>inf</code> and <code>-inf</code> with <code>NotFinite</code>.</li><li>Booleans accept <code>true/false</code>, <code>1/0</code>, <code>yes/no</code>, <code>on/off</code> and <code>t/f</code> in any case.</li><li><code>filled</code> returns the original string, not a trimmed one, when it has non-whitespace content.</li><li>Length constraints count Unicode scalar values (<code>chars</code>). Bounds are inclusive.</li></ul>
+<ul><li><code>to_integer</code>, <code>to_float</code> and <code>to_bool</code> trim leading and trailing Unicode whitespace before parsing. <code>filled</code> checks trimmed content but returns the original string unchanged.</li><li>Accepted boolean true values are <code>true</code>, <code>1</code>, <code>yes</code>, <code>on</code> and <code>t</code>; false values are <code>false</code>, <code>0</code>, <code>no</code>, <code>off</code> and <code>f</code>. Any ASCII case is accepted.</li><li>Booleans are matched against complete words only. <code>yess</code>, <code>tru</code>, <code>enable</code> and <code>2</code> return <code>NotABoolean</code>.</li><li>Integers accept a leading <code>+</code> or <code>-</code>. Non-decimal forms such as <code>0x10</code>, underscores and spaces inside the number return <code>NotAnInteger</code>.</li><li>Integer parsing checks the full <code>i64</code> range. <code>i64::MIN</code> and <code>i64::MAX</code> succeed; values one past either end return <code>NotAnInteger</code>.</li><li>Floats use Rust's decimal parser and must be finite. <code>NaN</code>, <code>nan</code>, <code>inf</code>, <code>-inf</code>, <code>Infinity</code> and overflowing values such as <code>1e309</code> return <code>NotFinite</code>.</li><li><code>-0.0</code> is accepted and keeps its negative sign bit. <code>to_float("1_000")</code> returns <code>NotAFloat</code>.</li><li>Length and integer bounds are inclusive. <code>min_length("abc", 3)</code> and <code>max_length("abc", 3)</code> both succeed, as do <code>min_integer(5, 5)</code> and <code>max_integer(5, 5)</code>.</li><li>Unicode text counts scalar values: <code>"aé😀"</code> has three characters even though it takes seven UTF-8 bytes, and <code>"e\u{0301}"</code> counts as two.</li><li><code>filled(" ")</code> is <code>Blank</code>, including non-breaking spaces and other Unicode whitespace. <code>filled(" hi ")</code> returns <code>" hi "</code>.</li></ul>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<ul><li>Error messages are stable and descriptive: for example <code>TypeError::NotAFloat</code> displays <code>value is not a float</code>, and <code>TypeError::TooSmall(5)</code> displays <code>value is smaller than 5</code>.</li><li>Empty and whitespace-only input returns <code>Blank</code> for every coercion. <code>filled</code>, <code>min_length</code> and <code>max_length</code> operate on strings; length constraints do not reject blank strings by themselves.</li><li>A zero minimum and zero maximum are valid bounds. <code>max_length("", 0)</code> and <code>min_length("", 0)</code> succeed.</li><li>Each helper is independent, so any combination of constraints can be chained. Helpers never panic on arbitrary string input.</li></ul>
+<h2 id="detailed-examples">Detailed examples</h2>
+<p>Coerce and validate a user-supplied age:</p>
+<pre><code>use dry_types::{filled, max_integer, min_integer, to_integer, TypeError};
+
+fn parse_age(input: &amp;str) -&gt; Result&lt;i64, TypeError&gt; {
+    filled(input)
+        .and_then(to_integer)
+        .and_then(|age| min_integer(age, 0))
+        .and_then(|age| max_integer(age, 130))
+}
+
+assert_eq!(parse_age(" 42 "), Ok(42));
+assert_eq!(parse_age("   "), Err(TypeError::Blank));
+assert_eq!(parse_age("200"), Err(TypeError::TooLarge(130)));</code></pre>
+<p>Validate a short Unicode display name:</p>
+<pre><code>use dry_types::{filled, max_length, min_length};
+
+let name = filled("Ada Lovelace").unwrap();
+assert!(min_length(name, 2).is_ok());
+assert!(max_length(name, 40).is_ok());</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>A small set of coercion helpers, not a type system: no structs, arrays, hashes, sums, enums or constructor DSL.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>This is a focused set of coercion and constraint helpers, not a full type system. There are no struct, array, hash, sum, enum, optional, constructor or schema DSL types.</li><li>Booleans use a small explicit vocabulary instead of Ruby's broader truthiness rules. There is no <code>nil</code> coercion.</li><li>Floats reject non-finite values instead of returning them, and integers are limited to <code>i64</code>.</li><li><code>dry-types</code> in Ruby raises exceptions; this port returns <code>Result&lt;_, TypeError&gt;</code> values and never raises or panics on input.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
 <p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/dry-types">dry-types guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/dry-types">source on GitHub</a>, or the <a href="https://github.com/Bindles/dry-types/archive/refs/heads/main.tar.gz">source archive</a>.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/dry-types">Read the dry-types guide</a> · <a href="https://github.com/Bindles/dry-types">Source on GitHub</a></p>

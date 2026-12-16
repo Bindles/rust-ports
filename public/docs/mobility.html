@@ -40,15 +40,15 @@
       <a href="https://github.com/Bindles/mobility/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
-    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
-<p>Translated attributes for Rust, shaped like the <code>mobility</code> gem: per-locale values per record and attribute, ordered fallbacks, default locale, deletion and locale lists.</p>
+    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#errors-and-edge-cases">Errors and edge cases</a> · <a href="#detailed-examples">Detailed examples</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+<p>Translated attributes for Rust, shaped like the <code>mobility</code> gem: per-locale values per record and attribute, ordered fallbacks, a default locale, deletion and sorted locale lists, with pluggable storage through the <code>Backend</code> trait.</p>
 <p><strong>Ports:</strong> the <code>mobility</code> gem.</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
 <h2 id="install">Install</h2>
 <p>Not on crates.io yet. Use a git dependency:</p>
 <pre><code>[dependencies]
 mobility = { git = "https://github.com/Bindles/mobility" }</code></pre>
-<p>Zero dependencies.</p>
+<p>The crate has zero runtime dependencies and supports Rust 1.85 or newer.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use mobility::Mobility;
 
@@ -56,13 +56,54 @@ let mut mobility = Mobility::new("en").add_fallback("fr");
 mobility.write(1, "en", "title", "Hello").unwrap();
 mobility.write(1, "fr", "title", "Bonjour").unwrap();
 assert_eq!(mobility.read(1, "fr", "title").as_deref(), Some("Bonjour"));
-assert_eq!(mobility.read_with_fallback(1, "de", "title").as_deref(), Some("Bonjour"));</code></pre>
+assert_eq!(
+    mobility.read_with_fallback(1, "de", "title").as_deref(),
+    Some("Bonjour")
+);</code></pre>
 <h2 id="api">API</h2>
-<ul><li><code>Mobility::new(default_locale)</code>, <code>with_backend(backend, default_locale)</code>, <code>add_fallback(locale)</code>.</li><li><code>write(id, locale, attribute, value) -&gt; Result&lt;(), MobilityError&gt;</code>.</li><li><code>read</code>, <code>read_with_fallback</code>, <code>delete</code>, <code>locales(id)</code>.</li><li><code>Backend</code> trait (<code>read</code>, <code>write</code>, <code>delete</code>, <code>locales</code>) with <code>MemoryBackend</code>.</li><li><code>MobilityError</code>: <code>EmptyLocale</code>, <code>EmptyAttribute</code>.</li></ul>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Purpose</th></tr></thead><tbody><tr><td><code>Backend</code> trait</td><td>Storage contract with <code>read</code>, <code>write</code>, <code>delete</code> and <code>locales</code> methods.</td></tr><tr><td><code>MemoryBackend</code></td><td>Default in-memory backend; implements <code>Backend</code>, <code>Default</code>, <code>Clone</code>, <code>PartialEq</code> and <code>Eq</code>.</td></tr><tr><td><code>Mobility::new(default_locale)</code></td><td>Create an empty <code>Mobility&lt;MemoryBackend&gt;</code> with the given default locale.</td></tr><tr><td><code>Mobility::with_backend(backend, default_locale)</code></td><td>Wrap any <code>Backend</code> implementation. <code>Mobility</code> without a type argument means <code>Mobility&lt;MemoryBackend&gt;</code>.</td></tr><tr><td><code>Mobility::add_fallback(locale)</code></td><td>Append a fallback locale; duplicate locales are ignored. Returns the builder.</td></tr><tr><td><code>Mobility::write(id, locale, attribute, value)</code></td><td>Store a translation; rejects an empty locale or attribute with <code>MobilityError</code>.</td></tr><tr><td><code>Mobility::read(id, locale, attribute)</code></td><td>Read exactly one locale with no fallback.</td></tr><tr><td><code>Mobility::read_with_fallback(id, locale, attribute)</code></td><td>Try the locale, then fallbacks in order, then the default locale.</td></tr><tr><td><code>Mobility::delete(id, locale, attribute)</code></td><td>Remove one translation and return whether it existed.</td></tr><tr><td><code>Mobility::locales(id)</code></td><td>Return sorted locales that have at least one translation for the record.</td></tr><tr><td><code>Mobility { default_locale, fallbacks }</code></td><td>Public fields for the default locale and fallback order.</td></tr><tr><td><code>MobilityError</code></td><td><code>EmptyLocale</code> or <code>EmptyAttribute</code>; implements <code>Display</code> and <code>Error</code>.</td></tr></tbody></table></div>
+<p>The <code>Backend</code> methods are <code>read(&amp;self, id, locale, attribute) -&gt; Option&lt;String&gt;</code>, <code>write(&amp;mut self, id, locale, attribute, value)</code>, <code>delete(&amp;mut self, id, locale, attribute) -&gt; bool</code> and <code>locales(&amp;self, id) -&gt; Vec&lt;String&gt;</code>.</p>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li><code>write</code> rejects an empty locale or attribute with an error and stores nothing. Empty values are allowed.</li><li><code>read</code> reads only the requested locale. <code>read_with_fallback</code> tries the locale, then configured fallbacks in order, then the default locale.</li><li>Duplicate fallbacks are ignored. <code>delete</code> returns whether a translation existed.</li><li><code>MemoryBackend::locales(id)</code> returns sorted, unique locales that have at least one translation for the record.</li></ul>
+<ul><li><code>write</code> rejects an empty locale with <code>EmptyLocale</code> and an empty attribute with <code>EmptyAttribute</code>. If both are empty, <code>EmptyLocale</code> wins. Invalid writes change nothing.</li><li>Empty translation values are valid and distinct from missing translations. <code>read</code> returns <code>Some("")</code> for a stored empty string, and fallbacks do not replace it.</li><li>Keys are exact strings. There is no trimming or case folding: <code>"en"</code>, <code>"EN"</code> and <code>"en "</code> are separate locales, and <code>"title"</code> and <code>"Title"</code> are separate attributes.</li><li>Duplicate fallback locales are ignored while keeping the first position. Fallbacks are tried in configuration order.</li><li><code>read_with_fallback</code> checks the requested locale first, then each configured fallback, then <code>default_locale</code>. This also applies when the requested locale is the default locale and its value is missing, so a configured fallback can answer before returning <code>None</code>.</li><li><code>read</code> and <code>delete</code> return <code>None</code> and <code>false</code> when the translation is missing. <code>delete</code> removes empty parent maps in <code>MemoryBackend</code>, so locale lists reflect only live translations.</li><li><code>locales(id)</code> returns sorted unique locales with at least one attribute stored. Different records are fully isolated.</li><li><code>MemoryBackend</code> stores translations per record and locale with nested maps. Lookups borrow <code>&amp;str</code> keys without allocating new strings.</li></ul>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<ul><li><code>MobilityError::EmptyLocale</code> displays as <code>locale is empty</code>; <code>MobilityError::EmptyAttribute</code> displays as <code>attribute is empty</code>.</li><li><code>write</code> returns <code>Result&lt;(), MobilityError&gt;</code>. <code>read</code>, <code>read_with_fallback</code>, <code>delete</code> and <code>locales</code> do not fail on missing records or unknown keys.</li><li>Overwriting an existing translation replaces only that attribute and keeps other attributes and locales for the record.</li><li><code>with_backend</code> starts with an empty fallback list even when the backend already contains translations.</li><li>A custom backend can return any locale order from <code>locales</code>; the <code>Mobility</code> wrapper passes that result through unchanged. <code>MemoryBackend</code> returns sorted unique locales.</li></ul>
+<h2 id="detailed-examples">Detailed examples</h2>
+<p>Fallback chain with a default locale:</p>
+<pre><code>use mobility::Mobility;
+
+let mut store = Mobility::new("en").add_fallback("fr").add_fallback("es");
+store.write(7, "en", "title", "Hello").unwrap();
+store.write(7, "es", "title", "Hola").unwrap();
+assert_eq!(store.read_with_fallback(7, "de", "title").as_deref(), Some("Hola"));
+store.delete(7, "es", "title");
+assert_eq!(store.read_with_fallback(7, "de", "title").as_deref(), Some("Hello"));
+assert_eq!(store.locales(7), vec!["en".to_string()]);</code></pre>
+<p>Use a custom backend:</p>
+<pre><code>use mobility::{Backend, MemoryBackend, Mobility};
+
+#[derive(Default)]
+struct Custom(MemoryBackend);
+
+impl Backend for Custom {
+    fn read(&amp;self, id: u64, locale: &amp;str, attribute: &amp;str) -&gt; Option&lt;String&gt; {
+        self.0.read(id, locale, attribute)
+    }
+    fn write(&amp;mut self, id: u64, locale: &amp;str, attribute: &amp;str, value: &amp;str) {
+        self.0.write(id, locale, attribute, value);
+    }
+    fn delete(&amp;mut self, id: u64, locale: &amp;str, attribute: &amp;str) -&gt; bool {
+        self.0.delete(id, locale, attribute)
+    }
+    fn locales(&amp;self, id: u64) -&gt; Vec&lt;String&gt; {
+        self.0.locales(id)
+    }
+}
+
+let mut mobility = Mobility::with_backend(Custom::default(), "en").add_fallback("fr");
+mobility.write(1, "fr", "title", "Bonjour").unwrap();
+assert_eq!(mobility.read_with_fallback(1, "de", "title").as_deref(), Some("Bonjour"));</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No ActiveRecord, table/column/key-value backends, query plugins, caching, dirty tracking or locale-specific database columns.</li><li>In-memory backend only; implement <code>Backend</code> for other stores. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>No ActiveRecord integration, table/column/key-value adapters, query plugins, caching, dirty tracking or locale-specific database columns.</li><li><code>MemoryBackend</code> is the only backend included. Implement <code>Backend</code> for another store and pass it to <code>Mobility::with_backend</code>.</li><li>Locale validation checks only for an empty string. It does not validate BCP 47 tags or normalize regional forms.</li><li>Fallback configuration is a simple ordered list with no per-attribute rules, symbols or I18n backend integration.</li><li>No async trait is provided. Backend implementations are synchronous.</li></ul>
 <h2 id="tests">Tests</h2>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings

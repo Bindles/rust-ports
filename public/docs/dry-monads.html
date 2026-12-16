@@ -40,15 +40,15 @@
       <a href="https://github.com/Bindles/dry-monads/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
-    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
-<p>Result and Maybe monads for Rust, shaped like <code>dry-monads</code>: <code>DryResult</code> and <code>Maybe</code> with <code>map</code>, <code>and_then</code>, <code>or_else</code>, <code>unwrap_or</code>, plus <code>collect_results</code> and <code>try_fn</code>.</p>
+    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#errors-and-edge-cases">Errors and edge cases</a> · <a href="#detailed-examples">Detailed examples</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+<p>Result and Maybe monads for Rust, shaped like <code>dry-monads</code>: <code>DryResult</code> and <code>Maybe</code> with <code>map</code>, <code>map_err</code>, <code>and_then</code>, <code>or_else</code>, <code>unwrap_or</code>, <code>unwrap_or_else</code> and <code>ok_or</code>, plus <code>collect_results</code> and <code>try_fn</code>.</p>
 <p><strong>Ports:</strong> the <code>dry-monads</code> gem.</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
 <h2 id="install">Install</h2>
 <p>Not on crates.io yet. Use a git dependency:</p>
 <pre><code>[dependencies]
 dry-monads = { git = "https://github.com/Bindles/dry-monads" }</code></pre>
-<p>Zero dependencies.</p>
+<p>The crate has zero runtime dependencies and supports Rust 1.85 or newer.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use dry_monads::{DryResult, Maybe};
 
@@ -63,11 +63,61 @@ let found = Maybe::some(3).and_then(|value| {
 });
 assert_eq!(found.unwrap_or(0), 4);</code></pre>
 <h2 id="api">API</h2>
-<ul><li><code>Maybe</code>: <code>some</code>, <code>none</code>, <code>is_some</code>, <code>is_none</code>, <code>map</code>, <code>and_then</code>, <code>or_else</code>, <code>unwrap_or</code>, <code>unwrap_or_else</code>, <code>ok_or</code>.</li><li><code>DryResult</code>: <code>ok</code>, <code>err</code>, <code>is_ok</code>, <code>is_err</code>, <code>map</code>, <code>map_err</code>, <code>and_then</code>, <code>or_else</code>, <code>unwrap_or</code>, <code>unwrap_or_else</code>.</li><li><code>collect_results(items)</code> returns all <code>Ok</code> values or the first <code>Err</code>.</li><li><code>try_fn(f)</code> lifts a standard <code>Result</code> into a <code>DryResult</code>.</li></ul>
+<h3 id="maybe-t"><code>Maybe&lt;T&gt;</code></h3>
+<p><code>Maybe</code> is an enum with <code>Some(T)</code> and <code>None</code>, deriving <code>Debug</code>, <code>Clone</code>, <code>Copy</code>, <code>PartialEq</code> and <code>Eq</code> when <code>T</code> supports them.</p>
+<div class="table-wrap"><table><thead><tr><th>Method</th><th>Result</th><th>Notes</th></tr></thead><tbody><tr><td><code>Maybe::some(value)</code></td><td><code>Maybe&lt;T&gt;</code></td><td>Wrap a present value.</td></tr><tr><td><code>Maybe::none()</code></td><td><code>Maybe&lt;T&gt;</code></td><td>Create an empty value.</td></tr><tr><td><code>is_some()</code> / <code>is_none()</code></td><td><code>bool</code></td><td>Check which variant is present.</td></tr><tr><td><code>map(f)</code></td><td><code>Maybe&lt;U&gt;</code></td><td>Apply <code>f</code> to <code>Some</code>; skip <code>f</code> for <code>None</code>.</td></tr><tr><td><code>and_then(f)</code></td><td><code>Maybe&lt;U&gt;</code></td><td>Chain a step returning <code>Maybe&lt;U&gt;</code>; skip for <code>None</code>.</td></tr><tr><td><code>or_else(f)</code></td><td><code>Maybe&lt;T&gt;</code></td><td>Keep <code>Some</code>; call <code>f()</code> to replace <code>None</code>.</td></tr><tr><td><code>unwrap_or(default)</code></td><td><code>T</code></td><td>Return the value or the default.</td></tr><tr><td><code>unwrap_or_else(f)</code></td><td><code>T</code></td><td>Return the value or call <code>f()</code> on <code>None</code>.</td></tr><tr><td><code>ok_or(error)</code></td><td><code>DryResult&lt;T, E&gt;</code></td><td>Convert <code>Some</code> to <code>Ok</code>, <code>None</code> to <code>Err(error)</code>.</td></tr></tbody></table></div>
+<h3 id="dryresult-t-e"><code>DryResult&lt;T, E&gt;</code></h3>
+<p><code>DryResult</code> is an enum with <code>Ok(T)</code> and <code>Err(E)</code>, deriving <code>Debug</code>, <code>Clone</code>, <code>Copy</code>, <code>PartialEq</code> and <code>Eq</code> when its contents support them.</p>
+<div class="table-wrap"><table><thead><tr><th>Method</th><th>Result</th><th>Notes</th></tr></thead><tbody><tr><td><code>DryResult::ok(value)</code></td><td><code>DryResult&lt;T, E&gt;</code></td><td>Create a success value.</td></tr><tr><td><code>DryResult::err(error)</code></td><td><code>DryResult&lt;T, E&gt;</code></td><td>Create a failure value.</td></tr><tr><td><code>is_ok()</code> / <code>is_err()</code></td><td><code>bool</code></td><td>Check which variant is present.</td></tr><tr><td><code>map(f)</code></td><td><code>DryResult&lt;U, E&gt;</code></td><td>Apply <code>f</code> to <code>Ok</code>; keep <code>Err</code> unchanged.</td></tr><tr><td><code>map_err(f)</code></td><td><code>DryResult&lt;T, F&gt;</code></td><td>Apply <code>f</code> to <code>Err</code>; keep <code>Ok</code> unchanged.</td></tr><tr><td><code>and_then(f)</code></td><td><code>DryResult&lt;U, E&gt;</code></td><td>Chain a step returning <code>DryResult&lt;U, E&gt;</code>; skip <code>Err</code>.</td></tr><tr><td><code>or_else(f)</code></td><td><code>DryResult&lt;T, F&gt;</code></td><td>Keep <code>Ok</code>; call <code>f(error)</code> on <code>Err</code> to recover.</td></tr><tr><td><code>unwrap_or(default)</code></td><td><code>T</code></td><td>Return the value or the default on error.</td></tr><tr><td><code>unwrap_or_else(f)</code></td><td><code>T</code></td><td>Return the value or call <code>f(error)</code> to make a default.</td></tr></tbody></table></div>
+<h3 id="free-functions">Free functions</h3>
+<ul><li><code>collect_results(items) -&gt; DryResult&lt;Vec&lt;T&gt;, E&gt;</code> collects all <code>Ok</code> values from an iterator of <code>DryResult&lt;T, E&gt;</code> and stops at the first <code>Err</code>.</li><li><code>try_fn(f) -&gt; DryResult&lt;T, E&gt;</code> calls a closure that returns a standard <code>Result&lt;T, E&gt;</code> and lifts the outcome into <code>DryResult</code>.</li></ul>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li><code>map</code> and <code>and_then</code> on <code>None</code> or <code>Err</code> skip the closure and keep the empty or error value; <code>or_else</code> runs only for <code>None</code> or <code>Err</code>.</li><li>No method panics on <code>None</code> or <code>Err</code>; use <code>unwrap_or</code> or <code>unwrap_or_else</code> for defaults.</li><li><code>collect_results</code> stops at the first error and does not inspect later items.</li><li>Both enums implement <code>Copy</code> when their contents do.</li></ul>
+<ul><li><code>map</code> and <code>and_then</code> skip their closure on <code>None</code> or <code>Err</code> and keep the empty or error value unchanged. <code>map_err</code> skips its closure on <code>Ok</code>.</li><li><code>or_else</code> runs only for <code>None</code> or <code>Err</code>. <code>unwrap_or_else</code> runs only for <code>None</code> or <code>Err</code>; it does not evaluate the fallback closure for a present value.</li><li>No method panics on <code>None</code> or <code>Err</code>. Use <code>unwrap_or</code> or <code>unwrap_or_else</code> for defaults.</li><li><code>collect_results</code> stops consuming the iterator after the first error and returns that error. Later items are not inspected, and an empty iterator returns <code>Ok(Vec::new())</code>.</li><li><code>collect_results</code> reserves the iterator's lower size hint for the output vector.</li><li><code>try_fn</code> calls its closure exactly once and maps <code>Ok</code> and <code>Err</code> directly.</li><li>Both enums are <code>Copy</code> when their contents are <code>Copy</code>, and own their contents otherwise.</li></ul>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<ul><li>Neither enum has a custom error type; <code>E</code> is chosen by the caller and can be any value. There is no <code>Display</code> requirement.</li><li><code>Maybe::ok_or(error)</code> consumes the maybe value and returns <code>Err(error)</code> only for <code>None</code>. The error value is moved eagerly, so it must be available even when the maybe is <code>Some</code>.</li><li><code>DryResult::or_else</code> may change the error type, which makes it useful for converting one failure type into another.</li><li><code>collect_results</code> returns the first error in iteration order. It does not combine errors into a list.</li><li>There are no panicking <code>unwrap</code> or <code>expect</code> helpers in this port.</li><li>In a chain, each step runs only on the active branch; closures are never called speculatively.</li></ul>
+<h2 id="detailed-examples">Detailed examples</h2>
+<p>Recover from a failed parse with a typed fallback:</p>
+<pre><code>use dry_monads::{try_fn, DryResult};
+
+fn parse_port(text: &amp;str) -&gt; DryResult&lt;u16, String&gt; {
+    try_fn(|| text.parse::&lt;u16&gt;().map_err(|_| format!("bad port: {text}")))
+}
+
+let port = parse_port("abc").or_else(|message| {
+    if message.contains("bad port") {
+        DryResult::ok(8080)
+    } else {
+        DryResult::err(message)
+    }
+});
+assert_eq!(port, DryResult::ok(8080));</code></pre>
+<p>Turn a <code>Maybe</code> into a <code>DryResult</code> and chain it:</p>
+<pre><code>use dry_monads::{DryResult, Maybe};
+
+fn first_word(text: &amp;str) -&gt; Maybe&lt;&amp;str&gt; {
+    text.split_whitespace().next().map(Maybe::some).unwrap_or(Maybe::none())
+}
+
+let word = first_word("  hello world").ok_or("empty").map(str::to_uppercase);
+assert_eq!(word, DryResult::ok("HELLO".to_string()));
+assert_eq!(first_word("   ").ok_or("empty"), DryResult::Err("empty"));</code></pre>
+<p>Collect a list of results:</p>
+<pre><code>use dry_monads::{collect_results, DryResult};
+
+let results = vec![
+    DryResult::&lt;i32, &amp;str&gt;::ok(1),
+    DryResult::ok(2),
+    DryResult::ok(3),
+];
+assert_eq!(collect_results(results), DryResult::ok(vec![1, 2, 3]));
+let stopped = collect_results(vec![
+    DryResult::&lt;i32, &amp;str&gt;::ok(1),
+    DryResult::err("stop"),
+    DryResult::err("later"),
+]);
+assert_eq!(stopped, DryResult::err("stop"));</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No <code>do</code> notation macros, <code>Try</code> trait, <code>Either</code>, <code>List</code>, <code>Task</code> or <code>Validated</code> types.</li><li>Kept as two small enums instead of Ruby mixins. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>No <code>do</code> notation macros, <code>Try</code> trait integration, <code>Either</code>, <code>List</code>, <code>Task</code> or <code>Validated</code> types.</li><li>These are two small enums with chainable helpers, not Ruby mixins and not a general effect system.</li><li>There are no async combinators or <code>From</code> conversions beyond the explicit constructors and <code>try_fn</code>.</li><li>Closures are synchronous and run only on the matching branch.</li></ul>
 <h2 id="tests">Tests</h2>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings

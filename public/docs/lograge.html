@@ -40,7 +40,7 @@
       <a href="https://github.com/Bindles/lograge/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
-    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#examples">Examples</a> · <a href="#errors-and-edge-cases">Errors and edge cases</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
 <p>Single-line request logging for Rust, shaped like the <code>lograge</code> gem: base fields in fixed order, param filtering, custom fields, quoting and status-based levels.</p>
 <p><strong>Ports:</strong> the <code>lograge</code> gem.</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
@@ -59,11 +59,47 @@ let output = Lograge::new().filter_param("password").format(&amp;request);
 assert_eq!(output.level, LogLevel::Info);
 assert!(output.line.contains("method=GET path=/posts status=200"));</code></pre>
 <h2 id="api">API</h2>
-<ul><li><code>RequestLog::new(method, path, status, duration_ms)</code> with builders <code>remote_ip</code>, <code>request_id</code> and <code>param</code>.</li><li><code>Lograge::new</code> with builders <code>filter_param</code>, <code>custom_field</code> and <code>include_base</code>.</li><li><code>format(&amp;RequestLog) -&gt; LogLine { level, line }</code>.</li><li><code>Lograge::level_for(status)</code>: 5xx is <code>Error</code>, 4xx is <code>Warn</code>, everything else is <code>Info</code>.</li></ul>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Description</th></tr></thead><tbody><tr><td><code>LogLevel</code></td><td><code>Info</code>, <code>Warn</code> or <code>Error</code>; <code>as_str()</code> returns lowercase <code>info</code>, <code>warn</code> or <code>error</code>, and <code>Display</code> prints the same text.</td></tr><tr><td><code>RequestLog::new(method, path, status, duration_ms)</code></td><td>Create a request entry with no optional fields or params.</td></tr><tr><td><code>RequestLog::remote_ip(ip)</code></td><td>Set the optional <code>remote_ip</code> field.</td></tr><tr><td><code>RequestLog::request_id(id)</code></td><td>Set the optional <code>request_id</code> field.</td></tr><tr><td><code>RequestLog::param(key, value)</code></td><td>Append one request parameter; repeated keys are kept.</td></tr><tr><td><code>RequestLog { method, path, status, duration_ms, remote_ip, request_id, params }</code></td><td>Public request fields.</td></tr><tr><td><code>Lograge::new()</code> / <code>Lograge::default()</code></td><td>Create a formatter with base fields on and no filters or custom fields.</td></tr><tr><td><code>Lograge::filter_param(key)</code></td><td>Filter one request parameter by exact key.</td></tr><tr><td><code>Lograge::custom_field(key, value)</code></td><td>Append one extra field after the base fields.</td></tr><tr><td><code>Lograge::include_base(include)</code></td><td>Turn the standard request fields on or off.</td></tr><tr><td><code>Lograge::level_for(status)</code></td><td>Return <code>Error</code> for 500–599, <code>Warn</code> for 400–499 and <code>Info</code> otherwise.</td></tr><tr><td><code>Lograge::format(&amp;RequestLog)</code></td><td>Return <code>LogLine { level, line }</code>.</td></tr></tbody></table></div>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Base fields appear in this order: <code>method</code>, <code>path</code>, <code>status</code>, <code>duration_ms</code>, optional <code>remote_ip</code>, optional <code>request_id</code>, then <code>params</code> when any exist.</li><li>Filtered params print as <code>[FILTERED]</code>; params are joined as <code>key=value</code> pairs and kept in input order.</li><li>Values with spaces, quotes, <code>=</code>, backslashes or no characters are wrapped in double quotes; quotes, backslashes and newlines are escaped.</li><li>Custom fields come after base fields. <code>include_base(false)</code> prints only custom fields.</li></ul>
+<ul><li>Base fields appear in this fixed order: <code>method</code>, <code>path</code>, <code>status</code>, <code>duration_ms</code>, optional <code>remote_ip</code>, optional <code>request_id</code>, then <code>params</code> when at least one param exists.</li><li>Custom fields are appended in call order after the base fields and may repeat a key. With <code>include_base(false)</code>, only custom fields appear. The level is still chosen from the request status.</li><li>Params are joined in input order as <code>key=value</code> pairs separated by spaces, then the whole params value is quoted and escaped if needed. Duplicate param keys are preserved.</li><li><code>filter_param</code> compares param keys exactly and is case-sensitive. Filtered values become <code>[FILTERED]</code>. Filters apply only to request parameters, not to the path, method, custom fields or other fields.</li><li>A value is wrapped in double quotes when it is empty, contains whitespace or a control character, or contains <code>"</code>, <code>=</code> or <code>\</code>. Inside quotes, <code>"</code> becomes <code>\"</code>, <code>\</code> becomes <code>\\</code>, newline becomes <code>\n</code>, carriage return becomes <code>\r</code>, tab becomes <code>\t</code>, and any other control character becomes <code>\uXXXX</code> with four lowercase hex digits.</li><li>Other characters, including single quotes and non-ASCII text, are passed through unchanged.</li><li>Formatting does not mutate the request, and formatting the same request with the same formatter is deterministic.</li></ul>
+<h2 id="examples">Examples</h2>
+<p>Base fields, optional fields and params:</p>
+<pre><code>use lograge::{LogLevel, Lograge, RequestLog};
+
+let request = RequestLog::new("GET", "/posts", 200, 12)
+    .remote_ip("1.2.3.4")
+    .request_id("req-1")
+    .param("page", "2")
+    .param("tag", "rust");
+let output = Lograge::new().format(&amp;request);
+assert_eq!(output.level, LogLevel::Info);
+assert_eq!(
+    output.line,
+    "method=GET path=/posts status=200 duration_ms=12 remote_ip=1.2.3.4 request_id=req-1 params=\"page=2 tag=rust\""
+);</code></pre>
+<p>Filtering and custom fields:</p>
+<pre><code>use lograge::{LogLevel, Lograge, RequestLog};
+
+let request = RequestLog::new("POST", "/login", 422, 5)
+    .param("email", "ada@example.test")
+    .param("password", "secret");
+let output = Lograge::new()
+    .filter_param("password")
+    .custom_field("app", "web")
+    .format(&amp;request);
+assert_eq!(output.level, LogLevel::Warn);
+assert!(output.line.ends_with("params=\"email=ada@example.test password=[FILTERED]\" app=web"));
+assert!(!output.line.contains("secret"));
+
+let minimal = Lograge::new()
+    .include_base(false)
+    .custom_field("event", "job.finished")
+    .format(&amp;request);
+assert_eq!(minimal.line, "event=job.finished");</code></pre>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<ul><li>Formatting never returns an error and never panics; every request produces a <code>LogLine</code>.</li><li>Status codes outside 400–599, including 1xx, 2xx and 3xx, map to <code>Info</code>. Values 400–499 map to <code>Warn</code> and 500–599 map to <code>Error</code>.</li><li>An empty formatter with <code>include_base(false)</code> and no custom fields produces an empty line.</li><li>Optional <code>remote_ip</code> and <code>request_id</code> fields are omitted when <code>None</code>; setting them with an empty string keeps the field and quotes the empty value.</li><li>Empty param values produce pairs such as <code>empty=</code> inside the quoted params value.</li><li>Control characters in paths, params or custom fields are escaped so the output stays on one physical line.</li></ul>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No logger backend, Rails middleware, controller params or JSON formatter trait. The caller writes the line.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>There is no logger backend, Rails middleware, controller parameter collection or JSON log formatter trait. The caller writes <code>LogLine.line</code> to the chosen logger.</li><li>Field names and values are plain strings, with no schema enforcement.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="tests">Tests</h2>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings

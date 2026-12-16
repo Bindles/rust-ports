@@ -30,7 +30,7 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 3 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 4 min read · Rails gem port</p>
     <h1>public-suffix: how it works, and why</h1>
     <p class="sub">Public Suffix List domain parsing shaped like the public_suffix gem: TLD, SLD, TRD, registrable domain, wildcard and exception rules, ICANN and private sections.</p>
 <p>Public Suffix List domain parsing for Rust, shaped like the Ruby <a href="https://github.com/weppos/publicsuffix-ruby"><code>public_suffix</code></a> gem.</p>
@@ -58,7 +58,32 @@ assert_eq!(public_suffix::public_suffix_of("a.b.unknown").unwrap(), "unknown");<
 <p>Online: [GitHub][port-repo] · [Docs][port-docs] · [How and why][port-blog] · [Map][port-map].</p>
 <h2 id="behaviour-notes">Behaviour notes</h2>
 <ul><li><strong>Rule algorithm</strong> follows the PSL specification: match exact, wildcard (<code>*.foo</code>) and exception (<code>!bar.foo</code>) rules; an exception rule wins, otherwise the matching rule with the most labels wins, otherwise the implicit <code>*</code> rule (the last label) applies. Exception rules have their leftmost label removed before the suffix is taken (<code>!www.ck</code> leaves <code>ck</code>).</li><li><strong>Wildcard example</strong>: <code>foo.ck</code> is itself a public suffix (<code>tld = foo.ck</code>, <code>domain = None</code>); <code>a.foo.ck</code> has <code>tld = foo.ck</code>, <code>sld = a</code>, <code>domain = a.foo.ck</code>. With the exception <code>!www.ck</code>, <code>www.ck</code> is registrable (<code>tld = ck</code>, <code>sld = www</code>, <code>domain = www.ck</code>) and <code>sub.www.ck</code> has <code>trd = sub</code>.</li><li><strong>ICANN + PRIVATE</strong>: both sections are loaded into one rule set, so <code>foo.blogspot.com</code> has suffix <code>blogspot.com</code> (a private suffix).</li><li><strong>Unicode</strong>: hosts are converted with <code>idna::domain_to_ascii</code> (UTS #46) and stored as ASCII punycode. Unicode rules in the list (<code>公司.cn</code>, <code>中国</code>, <code>aéroport.ci</code>, …) are normalized the same way when the list is loaded, so they match. <code>www.食狮.公司.cn</code> normalizes to <code>www.xn--85x722f.xn--55qx5d.cn</code>.</li><li><strong>Hosts that are public suffixes</strong> parse successfully: <code>tld</code> is the suffix, <code>sld</code> is <code>""</code>, <code>domain()</code> is <code>None</code>, <code>is_public_suffix()</code> is true. Single label hosts such as <code>localhost</code> work the same way via the implicit <code>*</code> rule.</li></ul>
-<h2 id="differences-from-the-ruby-gem">Differences from the Ruby gem</h2>
+<h2 id="errors-and-validation">Errors and validation</h2>
+<p><code>Domain::parse</code> trims surrounding input, strips one trailing dot, lowercases ASCII labels, converts non-ASCII names with UTS #46 (<code>idna::domain_to_ascii</code>) and rejects invalid hosts without panicking:</p>
+<pre><code>use public_suffix::{Domain, PublicSuffixError};
+
+assert_eq!(Domain::parse(""), Err(PublicSuffixError::Empty));
+assert_eq!(
+    Domain::parse("a..example.com"),
+    Err(PublicSuffixError::InvalidLabel(String::new()))
+);
+assert_eq!(
+    Domain::parse("-bad.com"),
+    Err(PublicSuffixError::InvalidLabel("-bad".to_string()))
+);
+assert_eq!(
+    Domain::parse("a_b.com"),
+    Err(PublicSuffixError::InvalidCharacters)
+);
+assert!(matches!(
+    Domain::parse(&amp;format!("{}.com", "a".repeat(64))),
+    Err(PublicSuffixError::LabelTooLong)
+));
+assert!(matches!(
+    Domain::parse(&amp;"a".repeat(254)),
+    Err(PublicSuffixError::DomainTooLong)
+));</code></pre>
+<p>Validation rejects empty input, whitespace or control characters, IDNA conversion failures, names longer than 253 bytes, and labels that are empty, longer than 63 bytes, start or end with a hyphen, or use characters outside <code>a-z</code>, <code>0-9</code> and <code>-</code>.</p>
 <ul><li><code>Domain#domain</code> raises for a host that is itself a public suffix; here <code>Domain::domain()</code> returns <code>Option&lt;&amp;str&gt;</code> (<code>None</code>) and <code>parse</code> accepts it.</li><li><code>tld</code>, <code>sld</code>, <code>trd</code> and <code>domain</code> return <code>&amp;str</code> slices of the normalized name; the input is stored in normalized ASCII form rather than keeping a separate Unicode copy.</li><li>The list is a compile-time snapshot. There is no runtime list download or custom-list API in 0.1.0.</li></ul>
 <h2 id="limits">Limits</h2>
 <ul><li>No runtime list updates or pluggable lists (fixed snapshot).</li><li>Host names only: IP literals, ports, paths, URLs and email addresses must be split by the caller before calling <code>parse</code>. Invalid characters are rejected.</li><li>No <code>Domain#canonical</code> / Unicode output helpers; <code>name()</code> is the punycode form.</li></ul>

@@ -75,14 +75,29 @@ let user_bp = Blueprint::&lt;User&gt;::new()
     .field("name", |u| json!(u.name))
     .field("email", |u| json!(u.email))
     .has_many("posts", |u| u.posts.clone(), post_bp)
-    .view("public", |view| view.include(&amp;["name", "posts"]));</code></pre>
+    .view("public", |view| view.include(&amp;["name", "posts"]));
+
+let user = User {
+    id: 7,
+    name: "Ada".into(),
+    email: "ada@example.test".into(),
+    posts: vec![Post {
+        id: 1,
+        title: "Hello".into(),
+        comments: vec![Comment { id: 2, body: "Nice".into() }],
+    }],
+};
+let rendered = user_bp.render(&amp;user);
+assert_eq!(rendered["name"], "Ada");
+assert_eq!(rendered["posts"][0]["comments"][0]["body"], "Nice");
+assert!(user_bp.render_view(&amp;user, "public").unwrap().get("email").is_none());</code></pre>
 <p><code>render</code> returns <code>serde_json::Value</code>; use <code>serde_json::to_string</code> when you need text.</p>
 <h2 id="view-semantics">View semantics</h2>
 <p>Base = identifier + all fields + all associations. For a named view:</p>
 <ol><li>If <code>include</code> is non-empty, keep the identifier and only the listed field/association names.</li><li>Then <code>exclude</code> removes its listed names.</li></ol>
 <p>The identifier is always kept; excluding it is allowed and ignored. Include and exclude may be called more than once; names accumulate. An identifier name in include/exclude counts as declared.</p>
 <h2 id="behaviour-notes-and-divergences">Behaviour notes and divergences</h2>
-<ul><li>Duplicate declarations: a later field or association with the same name replaces the earlier one in place; a later identifier replaces the earlier identifier; a later view with the same name replaces the earlier config.</li><li>If a field has the identifier's name, the identifier wins in the rendered object.</li><li>Associations render the child blueprint's base view; views do not propagate into children. <code>has_one</code> with <code>None</code> renders <code>null</code>; <code>has_many</code> renders <code>[]</code>.</li><li>Views are validated before rendering, so <code>render_many_view(&amp;[], "bad")</code> still returns an error for an unknown view or undeclared field name.</li><li>Unknown include/exclude names are reported in order (includes first, then excludes).</li></ul>
+<ul><li>An empty blueprint renders <code>{}</code>; <code>render_many(&amp;[])</code> returns <code>[]</code>; <code>render_many_with_root(&amp;[], "users")</code> returns <code>{"users": []}</code>.</li><li>A view with an empty <code>include</code> list has no include restriction, so all fields and associations are rendered unless excluded.</li><li>Duplicate declarations: a later field or association with the same name replaces the earlier one in place; a later identifier replaces the earlier identifier; a later view with the same name replaces the earlier config.</li><li>If a field has the identifier's name, the identifier wins in the rendered object.</li><li>Associations render the child blueprint's base view; views do not propagate into children. <code>has_one</code> with <code>None</code> renders <code>null</code>; <code>has_many</code> renders <code>[]</code>.</li><li>Views are validated before rendering, so <code>render_many_view(&amp;[], "bad")</code> still returns an error for an unknown view or undeclared field name.</li><li>Unknown include/exclude names are reported in order (includes first, then excludes).</li></ul>
 <h2 id="limits">Limits</h2>
 <ul><li>No derive macro / <code>Blueprinter::Base</code> class DSL; blueprints are built with builder methods and closures.</li><li>No <code>meta</code>, <code>reflection</code>, field/association options (<code>datetime_format</code>, <code>if</code>, etc.) or automatic root naming; roots are explicit.</li><li>Closures are <code>Fn(&amp;T) -&gt; Value + Send + Sync + 'static</code>; records are passed by reference, associations return owned child values, and child types in <code>has_one</code> / <code>has_many</code> must be <code>'static</code>.</li><li>Output is <code>serde_json::Value</code>; with serde_json's default features object keys are sorted alphabetically, so key order is not insertion order.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>

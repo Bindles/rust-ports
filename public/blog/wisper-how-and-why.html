@@ -30,7 +30,7 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 3 min read · Rails gem port</p>
     <h1>wisper: how it works, and why</h1>
     <p class="sub">Typed publish and subscribe events shaped like the wisper gem.</p>
 <p>Typed publish/subscribe events for Rust.</p>
@@ -55,7 +55,34 @@ assert_eq!(bus.publish(&amp;"again".to_string()), 0);</code></pre>
 <h2 id="why">Why</h2>
 <p>Wisper decouples "something happened" from "who cares". Rust already has the type system for that; <code>wisper</code> adds a small runtime registry keyed by event type, so listeners come and go and events stay typed.</p>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Listeners are stored per concrete event type (<code>TypeId</code>), so publishing <code>Created</code> never calls a <code>Deleted</code> listener, and <code>publish</code> returns <code>0</code> when no listener is registered for that type.</li><li>Call order is registration order. The handler receives a reference to the exact event value passed to <code>publish</code>.</li><li><code>unsubscribe</code> removes the id from whichever queue holds it and returns <code>false</code> for unknown or already-removed ids. Empty queues are dropped.</li><li><code>clear</code> removes every listener. Subscription ids are never reused, even after <code>clear</code>.</li><li><code>subscribe</code> uses <code>impl Fn(&amp;E)</code>, so annotate the closure parameter (<code>|event: &amp;Created| ...</code>) to tell the compiler the event type.</li><li>Listeners are <code>Fn</code>, so captured state is changed through interior mutability (<code>Mutex</code>, <code>RefCell</code>, atomics).</li></ul>
+<ul><li>Listeners are stored per concrete event type (<code>TypeId</code>), so publishing <code>Created</code> never calls a <code>Deleted</code> listener, and <code>publish</code> returns <code>0</code> when no listener is registered for that type.</li><li>Call order is registration order. The handler receives a reference to the exact event value passed to <code>publish</code>.</li><li><code>unsubscribe</code> removes the id from whichever queue holds it and returns <code>false</code> for unknown or already-removed ids. Empty queues are dropped.</li><li><code>clear</code> removes every listener. Subscription ids are never reused, even after <code>clear</code>.</li><li><code>subscribe</code> uses <code>impl Fn(&amp;E)</code>, so annotate the closure parameter (<code>|event: &amp;Created| ...</code>) to tell the compiler the event type.</li><li>Listeners are <code>Fn</code>, so captured state is changed through interior mutability (<code>Mutex</code>, <code>RefCell</code>, atomics).</li><li>A listener panic unwinds out of <code>publish</code>: later listeners for that event do not run, and all subscriptions stay registered for the next publish.</li><li>Removing a listener leaves the remaining order intact; a later <code>subscribe</code> always appends to the end of that event type's queue.</li></ul>
+<h2 id="detailed-example-typed-domain-events">Detailed example: typed domain events</h2>
+<pre><code>use std::sync::{Arc, Mutex};
+use wisper::EventBus;
+
+#[derive(Debug)]
+enum Event {
+    Created(u64),
+    Deleted(u64),
+}
+
+let mut bus = EventBus::new();
+let seen = Arc::new(Mutex::new(Vec::&lt;u64&gt;::new()));
+let log = Arc::clone(&amp;seen);
+let id = bus.subscribe(move |event: &amp;Event| {
+    if let Event::Created(id) = event {
+        log.lock().unwrap().push(*id);
+    }
+});
+
+assert_eq!(bus.publish(&amp;Event::Created(7)), 1);
+assert_eq!(bus.publish(&amp;Event::Deleted(7)), 1);
+assert_eq!(*seen.lock().unwrap(), vec![7]);
+assert_eq!(bus.listener_count::&lt;Event&gt;(), 1);
+assert!(bus.unsubscribe(id));
+assert_eq!(bus.total_listeners(), 0);</code></pre>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<ul><li>The bus has no error type: publishing without listeners, unsubscribing twice, or clearing an empty bus are all successful no-ops with a <code>0</code> or <code>false</code> result.</li><li><code>unsubscribe</code> accepts ids from any event type. An id that was already removed, cleared, or never issued returns <code>false</code> and changes no other listener.</li><li><code>publish</code> returns the number of listeners actually called. All registered listeners for that exact event type run once per publish call.</li><li>Subscription ids come from a global atomic counter, so ids stay unique across separate buses and are never reused after <code>clear</code>.</li><li>A listener that panics leaves later listeners uncalled for that publish call; the panic propagates to the caller and the bus keeps all registrations.</li><li><code>EventBus</code> is not <code>Clone</code> and mutations require <code>&amp;mut self</code>, so publishing from inside a listener needs external coordination or a separate bus.</li></ul>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>No global listeners, no subscriber filtering, no async delivery, and no listener priorities; every listener for the event type is called.</li><li><code>subscribe</code>, <code>unsubscribe</code>, <code>publish</code>, and <code>clear</code> take <code>&amp;mut self</code>. Publishing to the same bus from inside a listener is not supported in 0.1.</li><li>This crate has no dependencies.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>

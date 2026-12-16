@@ -30,7 +30,7 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 4 min read · Rails gem port</p>
     <h1>pagy: how it works, and why</h1>
     <p class="sub">Offset pagination shaped like the pagy gem: page math, overflow modes, series with gaps, metadata, Link headers and an optional axum extractor.</p>
 <p>Offset pagination for Rust, shaped like the <a href="https://github.com/ddnexus/pagy">pagy</a> gem. One small value type for page math, overflow modes, navigation series with gaps, JSON metadata, RFC 8288 <code>Link</code> headers and an optional Axum extractor.</p>
@@ -76,8 +76,28 @@ async fn list(q: PageQuery) -&gt; String {
 
 let app: Router = Router::new().route("/items", get(list));</code></pre>
 <p><code>PageQuery</code> implements <code>FromRequestParts</code> with <code>Rejection = Infallible</code>: a missing, non-numeric or zero <code>page</code> becomes 1; a missing, non-numeric or zero <code>per</code> becomes <code>None</code>.</p>
+<h2 id="slicing-and-metadata">Slicing and metadata</h2>
+<p>Use <code>offset()</code> and <code>per()</code> (or check <code>from()</code>/<code>to()</code>) to slice an in-memory collection. Empty collections still have page 1, and <code>from()</code>/<code>to()</code> return 0:</p>
+<pre><code>use pagy::{Overflow, Pagy};
+
+let records: Vec&lt;i32&gt; = (1..=95).collect();
+let pagy = Pagy::new(records.len() as u64, 3, 10).unwrap();
+let start = pagy.offset() as usize;
+let end = (start + pagy.per() as usize).min(records.len());
+assert_eq!(&amp;records[start..end], &amp;records[20..30]);
+assert_eq!((pagy.from(), pagy.to()), (21, 30));
+
+let meta = pagy.metadata();
+assert_eq!((meta.page, meta.last, meta.prev, meta.next), (3, 10, Some(2), Some(4)));
+
+let clamped = Pagy::with_overflow(95, 99, 10, Overflow::LastPage).unwrap();
+assert_eq!(clamped.page(), 10);
+let empty = Pagy::with_overflow(95, 99, 10, Overflow::EmptyPage).unwrap();
+assert_eq!((empty.count(), empty.page(), empty.per()), (0, 1, 10));
+assert!(empty.link_header("/items").is_none());</code></pre>
+<p><code>Overflow::Error</code> (used by <code>Pagy::new</code>) returns <code>PagyError::PageOutOfRange</code>, <code>Overflow::LastPage</code> clamps to the final page, and <code>Overflow::EmptyPage</code> returns an empty page 1 while keeping the requested page size. <code>per == 0</code> always returns <code>PagyError::PerZero</code>, including for <code>count == 0</code>.</p>
 <h2 id="behaviour-notes-and-divergences">Behaviour notes and divergences</h2>
-<ul><li><code>page == 0</code> is treated as 1; <code>per == 0</code> is <code>PagyError::PerZero</code>.</li><li><code>last()</code> is at least 1 so an empty collection has one empty page; counts beyond <code>u32::MAX</code> pages saturate at <code>u32::MAX</code>.</li><li><code>new</code> is strict (raises <code>PageOutOfRange</code>) like Pagy's default overflow; <code>with_overflow</code> provides Pagy's <code>:last_page</code> and <code>:empty_page</code> modes.</li><li><code>series()</code> shows page 1, the last page and the current page +/- 2; skipped runs become a single <code>Gap</code>.</li><li><code>link_header</code> always emits <code>first</code>, then <code>prev</code> and <code>next</code> when present, then <code>last</code>; it returns <code>None</code> when there is only one page. Existing query parameters are preserved and an existing <code>page</code> parameter is replaced in place; fragments are stripped.</li><li><code>PageQuery</code> never rejects; duplicate <code>page</code>/<code>per</code> parameters use the first value.</li></ul>
+<ul><li><code>page == 0</code> is treated as 1; <code>per == 0</code> is <code>PagyError::PerZero</code>.</li><li><code>last()</code> is at least 1 so an empty collection has one empty page; counts beyond <code>u32::MAX</code> pages saturate at <code>u32::MAX</code>.</li><li><code>new</code> is strict (raises <code>PageOutOfRange</code>) like Pagy's default overflow; <code>with_overflow</code> provides Pagy's <code>:last_page</code> and <code>:empty_page</code> modes.</li><li><code>series()</code> shows page 1, the last page and the current page +/- 2; skipped runs become a single <code>Gap</code>.</li><li><code>link_header</code> always emits <code>first</code>, then <code>prev</code> and <code>next</code> when present, then <code>last</code>; it returns <code>None</code> when there is only one page. Existing query parameters are preserved and an existing <code>page</code> parameter is replaced in place; fragments are stripped.</li><li><code>PageQuery</code> never rejects; duplicate <code>page</code>/<code>per</code> parameters use the first value. Negative, zero, non-numeric and overflowing integers fall back to the default (page 1, no <code>per</code>); surrounding whitespace is trimmed.</li><li><code>series()</code> never emits two adjacent gaps and includes both page 1 and the last page even when the current page is far away.</li><li><code>metadata()</code> fields mirror the accessors; serializing produces a flat JSON object with <code>prev</code>/<code>next</code> as <code>null</code> when absent.</li><li><code>PagyError</code> implements <code>std::error::Error</code>, <code>Display</code>, <code>Clone</code>, <code>PartialEq</code> and <code>Eq</code>; nothing panics on numeric edge cases or huge counts.</li></ul>
 <h2 id="limits">Limits</h2>
 <ul><li>Offset pagination only (no keyset, elasticsearch or array pagination).</li><li>The series window is fixed at +/- 2 pages (no custom slots yet).</li><li>The Axum extractor lives behind the <code>axum</code> feature; Iron/Laravel Rust adapters can use the core <code>Pagy</code> directly.</li><li><code>link_header</code> re-encodes preserved query parameters with <code>application/x-www-form-urlencoded</code>, so values may be normalized (<code>%20</code> -&gt; <code>+</code>).</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>

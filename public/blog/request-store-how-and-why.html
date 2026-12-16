@@ -49,6 +49,25 @@ async fn main() {
     assert_eq!(user, Some(serde_json::json!(42)));
     assert_eq!(request_store::get("user_id"), None); // scope ended
 }</code></pre>
+<h2 id="values-and-lifecycle">Values and lifecycle</h2>
+<pre><code>#[tokio::main]
+async fn main() {
+    request_store::scope(async {
+        request_store::set("count", 2);
+        request_store::set("user", "ada");
+        assert_eq!(request_store::get_str("user").as_deref(), Some("ada"));
+        assert_eq!(request_store::get_str("count"), None); // not a string
+        assert_eq!(request_store::remove("count"), Some(serde_json::json!(2)));
+        assert!(!request_store::contains("count"));
+        request_store::set("other", true);
+        let snapshot = request_store::snapshot().unwrap();
+        assert_eq!(snapshot.len(), 2);
+        assert!(request_store::clear());
+        assert!(request_store::snapshot().unwrap().is_empty());
+    })
+    .await;
+}</code></pre>
+<p>A nested <code>scope</code> starts empty and restores the outer values when it ends. Each concurrent future has its own store, while values are dropped when the scope future finishes.</p>
 <h2 id="axum-middleware">axum middleware</h2>
 <p>Enable the <code>axum</code> feature:</p>
 <pre><code>[dependencies]
@@ -66,9 +85,9 @@ let app: Router = Router::new()
     .layer(middleware::from_fn(request_store::middleware));</code></pre>
 <p>For each request the middleware starts a fresh scope, stores:</p>
 <ul><li><code>method</code> — the request method (<code>GET</code>, <code>POST</code>, ...);</li><li><code>path</code> — the request path without the query string;</li><li><code>request_id</code> — the trimmed <code>x-request-id</code> request header, when that header is present and valid UTF-8.</li></ul>
-<p>It then runs the handler inside the scope. If <code>request_id</code> is in the store after the handler returns, it is written to the <code>x-request-id</code> response header. Handlers can read and change the same store with <code>get</code>, <code>set</code>, <code>remove</code>, <code>clear</code>, and <code>snapshot</code>.</p>
+<p>It then runs the handler inside the scope. After the handler returns, if <code>request_id</code> is still stored as a JSON string and forms a valid header value, it is written to the <code>x-request-id</code> response header. A missing, non-string or invalid value is not written, and an existing response header set by the handler is left untouched. Handlers can read and change the same store with <code>get</code>, <code>set</code>, <code>remove</code>, <code>clear</code>, and <code>snapshot</code>.</p>
 <h2 id="behaviour-notes-and-divergences">Behaviour notes and divergences</h2>
-<ul><li><strong>Not a thread-local.</strong> The gem uses <code>Thread.current</code>; this crate uses Tokio task-locals, so concurrent requests on one thread each see their own store.</li><li><strong>JSON values.</strong> The gem allows any Ruby object; here values are JSON so they stay simple and sendable. There is no typed getter beyond <code>get_str</code>.</li><li><strong>Empty header is trimmed to <code>""</code>.</strong> An <code>x-request-id</code> of only whitespace is valid UTF-8, so it is stored as <code>""</code> and echoed as an empty header, following the "store the trimmed header" rule literally.</li><li><strong>Response header overwrite.</strong> When <code>request_id</code> is stored, the middleware inserts <code>x-request-id</code> on the response, replacing any value the handler set.</li><li><strong>Invalid header bytes are ignored.</strong> A non-UTF-8 <code>x-request-id</code> does not set <code>request_id</code>; the request still runs normally.</li></ul>
+<ul><li><strong>Not a thread-local.</strong> The gem uses <code>Thread.current</code>; this crate uses Tokio task-locals, so concurrent requests on one thread each see their own store.</li><li><strong>JSON values.</strong> The gem allows any Ruby object; here values are JSON so they stay simple and sendable. There is no typed getter beyond <code>get_str</code>.</li><li><strong>Empty header is trimmed to <code>""</code>.</strong> An <code>x-request-id</code> of only whitespace is valid UTF-8, so it is stored as <code>""</code> and echoed as an empty header, following the "store the trimmed header" rule literally.</li><li><strong>Response header overwrite.</strong> When <code>request_id</code> is stored as a string and is a valid header value, the middleware inserts <code>x-request-id</code> on the response, replacing any value the handler set. Removing <code>request_id</code>, replacing it with a non-string, or storing control characters/invalid bytes means no header is written and any handler-set header stays as-is.</li><li><strong>Invalid header bytes are ignored.</strong> A non-UTF-8 <code>x-request-id</code> request header does not set <code>request_id</code>; the request still runs normally. A whitespace-only header is trimmed to <code>""</code> and echoed as an empty header.</li></ul>
 <h2 id="limits">Limits</h2>
 <ul><li>Spawned tasks (<code>tokio::spawn</code>) do not inherit the store. Pass values to spawned work explicitly.</li><li>Spawning a task from inside a scope and waiting for it inside that scope is fine: the spawned task sees no store, and the parent keeps its own.</li><li>Task-locals are per future <code>scope</code>, not per OS thread; do not expect values to leak into other futures.</li><li>No persistence, no cross-process sharing, no time-to-live. Use a cache or database for that.</li><li><code>tokio</code> task-locals require running inside a Tokio runtime.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>

@@ -87,18 +87,45 @@ let user_bp = Blueprint::&lt;User&gt;::new()
     .field("name", |u| json!(u.name))
     .field("email", |u| json!(u.email))
     .has_many("posts", |u| u.posts.clone(), post_bp)
-    .view("public", |view| view.include(&amp;["name", "posts"]));</code></pre>
+    .view("public", |view| view.include(&amp;["name", "posts"]));
+
+let user = User {
+    id: 7,
+    name: "Ada".into(),
+    email: "ada@example.test".into(),
+    posts: vec![Post {
+        id: 1,
+        title: "Hello".into(),
+        comments: vec![Comment { id: 2, body: "Nice".into() }],
+    }],
+};
+let rendered = user_bp.render(&amp;user);
+assert_eq!(rendered["name"], "Ada");
+assert_eq!(rendered["posts"][0]["comments"][0]["body"], "Nice");
+assert!(user_bp.render_view(&amp;user, "public").unwrap().get("email").is_none());</code></pre>
 <p><code>render</code> returns <code>serde_json::Value</code>; use <code>serde_json::to_string</code> when you need text.</p>
 <h2 id="api">API</h2>
-<div class="table-wrap"><table><thead><tr><th>Item</th><th>Purpose</th></tr></thead><tbody><tr><td><code>Blueprint::&lt;T&gt;::new()</code> / <code>Default</code></td><td>Empty blueprint</td></tr><tr><td><code>.identifier(name, \|&amp;T\| Value)</code></td><td>Set the identifier (rendered in every view, never excluded)</td></tr><tr><td><code>.field(name, \|&amp;T\| Value)</code></td><td>Add a field</td></tr><tr><td><code>.view(name, \|ViewConfig\| ViewConfig)</code></td><td>Declare a view with <code>.include(&amp;[..])</code> / <code>.exclude(&amp;[..])</code></td></tr><tr><td><code>.has_one(name, \|&amp;T\| Option&lt;U&gt;, Blueprint&lt;U&gt;)</code></td><td>Render <code>null</code> or the child object</td></tr><tr><td><code>.has_many(name, \|&amp;T\| Vec&lt;U&gt;, Blueprint&lt;U&gt;)</code></td><td>Render an array of child objects in order</td></tr><tr><td><code>.render(&amp;T)</code></td><td>Base render: identifier + fields + associations</td></tr><tr><td><code>.render_view(&amp;T, "view")</code></td><td>Render with a named view, <code>Result&lt;Value, BlueprintError&gt;</code></td></tr><tr><td><code>.render_with_root(&amp;T, "root")</code></td><td>Wrap one object in <code>{"root": {...}}</code></td></tr><tr><td><code>.render_view_with_root(&amp;T, "view", "root")</code></td><td>View render wrapped in a root</td></tr><tr><td><code>.render_many(&amp;[T])</code></td><td>Array of base renders</td></tr><tr><td><code>.render_many_view(&amp;[T], "view")</code></td><td>Array of view renders; validates the view even for an empty slice</td></tr><tr><td><code>.render_many_with_root(&amp;[T], "root")</code></td><td>Wrap the array in <code>{"root": [...]}</code></td></tr></tbody></table></div>
-<p>Errors (<code>blueprinter::BlueprintError</code>):</p>
-<ul><li><code>UnknownView(String)</code> — the named view was never declared.</li><li><code>UnknownField(String)</code> — a view's include/exclude names something that is not a declared identifier, field or association.</li></ul>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Purpose</th></tr></thead><tbody><tr><td><code>Blueprint::&lt;T&gt;::new()</code> / <code>Default</code></td><td>Empty blueprint</td></tr><tr><td><code>.identifier(name, \|&amp;T\| Value)</code></td><td>Set the identifier (rendered in every view, never excluded)</td></tr><tr><td><code>.field(name, \|&amp;T\| Value)</code></td><td>Add a field</td></tr><tr><td><code>.view(name, \|ViewConfig\| ViewConfig)</code></td><td>Declare a view with <code>.include(&amp;[..])</code> / <code>.exclude(&amp;[..])</code>; repeated calls append names</td></tr><tr><td><code>ViewConfig::new()</code> / <code>Default</code></td><td>Empty config: no include restriction and no exclusions</td></tr><tr><td><code>ViewConfig::includes()</code> / <code>.excludes()</code></td><td>Names added so far, in insertion order</td></tr><tr><td><code>.has_one(name, \|&amp;T\| Option&lt;U&gt;, Blueprint&lt;U&gt;)</code></td><td>Render <code>null</code> or the child object</td></tr><tr><td><code>.has_many(name, \|&amp;T\| Vec&lt;U&gt;, Blueprint&lt;U&gt;)</code></td><td>Render an array of child objects in order</td></tr><tr><td><code>.render(&amp;T)</code></td><td>Base render: identifier + fields + associations</td></tr><tr><td><code>.render_view(&amp;T, "view")</code></td><td>Render with a named view, <code>Result&lt;Value, BlueprintError&gt;</code></td></tr><tr><td><code>.render_with_root(&amp;T, "root")</code></td><td>Wrap one object in <code>{"root": {...}}</code></td></tr><tr><td><code>.render_view_with_root(&amp;T, "view", "root")</code></td><td>View render wrapped in a root</td></tr><tr><td><code>.render_many(&amp;[T])</code></td><td>Array of base renders</td></tr><tr><td><code>.render_many_view(&amp;[T], "view")</code></td><td>Array of view renders; validates the view even for an empty slice</td></tr><tr><td><code>.render_many_with_root(&amp;[T], "root")</code></td><td>Wrap the array in <code>{"root": [...]}</code></td></tr></tbody></table></div>
+<p>Errors (<code>blueprinter::BlueprintError</code>, implements <code>Display + Error</code>):</p>
+<ul><li><code>UnknownView(String)</code> — the named view was never declared.</li><li><code>UnknownField(String)</code> — a view's include/exclude names something that is not a declared identifier, field or association. Includes are checked first, then excludes, and the first unknown name is reported.</li></ul>
+<pre><code>use blueprinter::{Blueprint, BlueprintError};
+
+let bp = Blueprint::&lt;()&gt;::new();
+assert_eq!(
+    bp.render_view(&amp;(), "missing"),
+    Err(BlueprintError::UnknownView("missing".into()))
+);
+let bad = Blueprint::&lt;()&gt;::new().view("bad", |view| view.include(&amp;["missing"]));
+assert_eq!(
+    bad.render_many_view(&amp;[], "bad"),
+    Err(BlueprintError::UnknownField("missing".into()))
+);</code></pre>
 <h2 id="view-semantics">View semantics</h2>
 <p>Base = identifier + all fields + all associations. For a named view:</p>
 <ol><li>If <code>include</code> is non-empty, keep the identifier and only the listed field/association names.</li><li>Then <code>exclude</code> removes its listed names.</li></ol>
 <p>The identifier is always kept; excluding it is allowed and ignored. Include and exclude may be called more than once; names accumulate. An identifier name in include/exclude counts as declared.</p>
 <h2 id="behaviour-notes-and-divergences">Behaviour notes and divergences</h2>
-<ul><li>Duplicate declarations: a later field or association with the same name replaces the earlier one in place; a later identifier replaces the earlier identifier; a later view with the same name replaces the earlier config.</li><li>If a field has the identifier's name, the identifier wins in the rendered object.</li><li>Associations render the child blueprint's base view; views do not propagate into children. <code>has_one</code> with <code>None</code> renders <code>null</code>; <code>has_many</code> renders <code>[]</code>.</li><li>Views are validated before rendering, so <code>render_many_view(&amp;[], "bad")</code> still returns an error for an unknown view or undeclared field name.</li><li>Unknown include/exclude names are reported in order (includes first, then excludes).</li></ul>
+<ul><li>An empty blueprint renders <code>{}</code>; <code>render_many(&amp;[])</code> returns <code>[]</code>; <code>render_many_with_root(&amp;[], "users")</code> returns <code>{"users": []}</code>.</li><li>A view with an empty <code>include</code> list has no include restriction, so all fields and associations are rendered unless excluded.</li><li>Duplicate declarations: a later field or association with the same name replaces the earlier one in place; a later identifier replaces the earlier identifier; a later view with the same name replaces the earlier config.</li><li>If a field has the identifier's name, the identifier wins in the rendered object.</li><li>Associations render the child blueprint's base view; views do not propagate into children. <code>has_one</code> with <code>None</code> renders <code>null</code>; <code>has_many</code> renders <code>[]</code>.</li><li>Views are validated before rendering, so <code>render_many_view(&amp;[], "bad")</code> still returns an error for an unknown view or undeclared field name.</li><li>Unknown include/exclude names are reported in order (includes first, then excludes).</li></ul>
 <h2 id="limits">Limits</h2>
 <ul><li>No derive macro / <code>Blueprinter::Base</code> class DSL; blueprints are built with builder methods and closures.</li><li>No <code>meta</code>, <code>reflection</code>, field/association options (<code>datetime_format</code>, <code>if</code>, etc.) or automatic root naming; roots are explicit.</li><li>Closures are <code>Fn(&amp;T) -&gt; Value + Send + Sync + 'static</code>; records are passed by reference, associations return owned child values, and child types in <code>has_one</code> / <code>has_many</code> must be <code>'static</code>.</li><li>Output is <code>serde_json::Value</code>; with serde_json's default features object keys are sorted alphabetically, so key order is not insertion order.</li></ul>
 <h2 id="tests">Tests</h2>

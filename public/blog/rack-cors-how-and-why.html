@@ -30,7 +30,7 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 4 min read · Rails gem port</p>
     <h1>rack-cors: how it works, and why</h1>
     <p class="sub">CORS policy core shaped like the rack-cors gem: origins, paths, methods, headers, credentials, max age and preflight.</p>
 <p>CORS policy core for Rust, shaped like the <code>rack-cors</code> gem: resources by path, allowed origins, methods, request headers, exposed headers, credentials, max age and preflight checks.</p>
@@ -51,9 +51,49 @@ let request = CorsRequest::new("GET", "/api/posts", "https://app.test");
 let response = policy.evaluate(&amp;request).unwrap();
 assert_eq!(response.header("Access-Control-Allow-Origin"), Some("https://app.test"));</code></pre>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Path patterns are exact or a prefix ending in <code>/*</code>. The first matching resource wins.</li><li><code>origin_any</code> answers <code>*</code> for simple requests unless credentials are on; then the request origin is echoed.</li><li>Every allowed response includes <code>Vary: Origin</code>. A preflight is an <code>OPTIONS</code> request with <code>preflight_method</code>.</li><li>Default methods are <code>GET</code>, <code>HEAD</code> and <code>POST</code>. Method checks ignore case; header checks ignore case too.</li><li>Preflight headers include allow-methods, the requested headers (or the resource headers when none were requested), and max-age when set.</li></ul>
+<ul><li><strong>Path matching:</strong> <code>path</code> is an exact path, <code>*</code> to match every path, or a prefix ending in <code>*</code>. <code>Resource::new("/api/*")</code> matches <code>/api/</code> and <code>/api/posts</code> but not <code>/api</code> or <code>/apis</code>. <code>Resource::new("/api*")</code> matches <code>/api</code>, <code>/apis</code> and <code>/api/posts</code>. Path matching is case-sensitive. The first matching resource wins.</li><li><strong>Origin checks:</strong> a missing origin returns <code>DisallowedOrigin</code>. A configured origin must equal the request origin exactly, including case. <code>origin_any()</code> returns <code>*</code> in <code>Access-Control-Allow-Origin</code> when credentials are off; when <code>credentials(true)</code> is set, it echoes the request origin instead. Named origins with credentials are also echoed.</li><li><strong>Simple requests:</strong> methods other than <code>OPTIONS</code> only check the origin and matching resource. The request method is not checked against <code>resource.methods</code>; browsers enforce methods through preflight. Response headers always include <code>Access-Control-Allow-Origin</code> then <code>Vary: Origin</code>, followed by <code>Access-Control-Allow-Credentials: true</code> when credentials are on and <code>Access-Control-Expose-Headers</code> when exposed headers exist.</li><li><strong>Preflight requests:</strong> every <code>OPTIONS</code> request is evaluated as a preflight and must have <code>preflight_method</code>, otherwise it returns <code>DisallowedMethod</code>.</li><li><strong>Method checks:</strong> methods are stored uppercase. Comparison ignores ASCII case. A <code>*</code> method allows any requested method and echoes it uppercase in <code>Access-Control-Allow-Methods</code>; otherwise the header lists all configured methods joined with <code>, </code>, including defaults and any duplicates. An empty method string is rejected.</li><li><strong>Header checks:</strong> requested headers are compared case-insensitively against resource headers. A <code>*</code> header allows any requested header and echoes the requested header names in their original case. With no requested headers, <code>Access-Control-Allow-Headers</code> lists the configured headers joined with <code>, </code>, or is omitted when none are configured. A <code>*</code> resource header with no requested headers produces <code>*</code>.</li><li><strong>Preflight headers:</strong> the response includes the origin, <code>Vary</code>, optional credentials and exposed headers, <code>Access-Control-Allow-Methods</code>, optional <code>Access-Control-Allow-Headers</code> and optional <code>Access-Control-Max-Age</code>.</li><li><code>CorsResponse::header</code> compares header names case-insensitively and returns the first match.</li></ul>
+<h2 id="detailed-examples">Detailed examples</h2>
+<p>Open a public endpoint with wildcard origin and check a preflight:</p>
+<pre><code>use rack_cors::{CorsPolicy, CorsRequest, Resource};
+
+let policy = CorsPolicy::new().resource(
+    Resource::new("/public/*")
+        .origin_any()
+        .method("POST")
+        .header("Content-Type")
+        .max_age(60),
+);
+let request = CorsRequest::preflight("https://any.test", "/public/posts", "post")
+    .requested_header("content-type");
+let response = policy.evaluate(&amp;request).unwrap();
+assert!(response.preflight);
+assert_eq!(response.header("Access-Control-Allow-Origin"), Some("*"));
+assert_eq!(
+    response.header("Access-Control-Allow-Methods"),
+    Some("GET, HEAD, POST, POST")
+);
+assert_eq!(response.header("Access-Control-Max-Age"), Some("60"));</code></pre>
+<p>With credentials, a wildcard origin echoes the request origin:</p>
+<pre><code>use rack_cors::{CorsPolicy, CorsRequest, Resource};
+
+let policy = CorsPolicy::new().resource(
+    Resource::new("/private").origin_any().credentials(true),
+);
+let response = policy
+    .evaluate(&amp;CorsRequest::new("GET", "/private", "https://app.test"))
+    .unwrap();
+assert_eq!(
+    response.header("Access-Control-Allow-Origin"),
+    Some("https://app.test")
+);
+assert_eq!(
+    response.header("Access-Control-Allow-Credentials"),
+    Some("true")
+);</code></pre>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<p>Checks run in a fixed order: missing origin returns <code>DisallowedOrigin</code>; no matching path returns <code>NoResource</code>; an origin not in the matched resource returns <code>DisallowedOrigin</code>; for <code>OPTIONS</code>, a missing or disallowed method returns <code>DisallowedMethod</code>; a disallowed requested header returns <code>DisallowedHeader</code>. For non-<code>OPTIONS</code> requests, methods and headers are not checked. An empty policy rejects requests that have an origin with <code>NoResource</code>, and requests without an origin with <code>DisallowedOrigin</code>. A resource with no origins rejects every origin. Evaluation is infallible apart from the typed error and never panics.</p>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No Rack or Axum middleware, regex paths, wildcard subdomains or actual request handling.</li><li>Returns the headers to attach and an error for refused requests. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>No Rack or Axum middleware, regex paths, wildcard subdomains or actual HTTP request handling. The caller attaches the returned headers and decides whether to answer or reject.</li><li><code>methods</code> and <code>method</code> append to defaults rather than replacing them, so duplicates can appear in <code>Access-Control-Allow-Methods</code>. Build the list explicitly on the struct if you need a deduplicated header.</li><li>Origin comparison is exact and case-sensitive; there is no URL normalization.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
 <p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/rack-cors">rack-cors guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/rack-cors">source on GitHub</a>, or the <a href="https://github.com/Bindles/rack-cors/archive/refs/heads/main.tar.gz">source archive</a>.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/rack-cors">Read the rack-cors guide</a> · <a href="https://github.com/Bindles/rack-cors">Source on GitHub</a></p>

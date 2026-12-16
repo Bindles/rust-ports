@@ -30,7 +30,7 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 4 min read · Rails gem port</p>
     <h1>fastimage: how it works, and why</h1>
     <p class="sub">Image format, dimensions and animation detection from bytes, shaped like the fastimage gem.</p>
 <p>Image format, dimensions, animation and EXIF orientation detection from bytes.</p>
@@ -40,16 +40,27 @@
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use fastimage::{FastImage, ImageFormat};
 
-let info = FastImage::from_path("photo.png").unwrap();
-println!("{} {}x{} animated={}", info.format, info.width, info.height, info.animated);
-if info.format == ImageFormat::Jpeg {
-    println!("orientation: {:?}", info.orientation);
-}</code></pre>
-<p>For in-memory data use <code>FastImage::from_bytes(&amp;bytes).unwrap()</code> instead of <code>from_path</code>.</p>
+// A minimal PNG header for a 120x80 image (signature + IHDR + CRC).
+let png = [
+    0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A,
+    0, 0, 0, 13, b'I', b'H', b'D', b'R',
+    0, 0, 0, 120, 0, 0, 0, 80,
+    8, 6, 0, 0, 0, 0, 0, 0, 0,
+];
+let info = FastImage::from_bytes(&amp;png).unwrap();
+assert_eq!(info.format, ImageFormat::Png);
+assert_eq!((info.width, info.height), (120, 80));
+assert!(!info.animated);
+assert_eq!(info.orientation, None);</code></pre>
+<p>For a file on disk use <code>FastImage::from_path("photo.png")</code>; it reads the file and returns <code>FastImageError::Io</code> when the path cannot be read. The same <code>ImageInfo { format, width, height, animated, orientation }</code> is returned by both entry points.</p>
+<h2 id="errors">Errors</h2>
+<p><code>FastImageError</code> implements <code>Display + Error</code>:</p>
+<ul><li><code>UnknownFormat</code> — bytes do not match a supported signature (including empty input and non-WebP <code>RIFF</code> data).</li><li><code>Truncated</code> — input ends before required header fields; for example a PNG shorter than 33 bytes, a short GIF/JPEG/WebP/BMP/TIFF/ICO/PSD header, or an SVG opening tag without <code>&gt;</code>.</li><li><code>Invalid(&amp;'static str)</code> — header parsed but is unusable, such as zero dimensions, a missing PNG <code>IHDR</code>, bad JPEG segment length, unsupported BMP DIB header, missing TIFF dimensions, SVG without usable dimensions, or AVIF without an <code>ispe</code> box.</li><li><code>Io(std::io::Error)</code> — <code>from_path</code> could not read the file.</li></ul>
+<p>Parsing never panics on short or malformed bytes, and all truncated prefixes of the fixture formats are covered by tests.</p>
 <h2 id="formats-read">Formats read</h2>
 <div class="table-wrap"><table><thead><tr><th>Format</th><th>Size source</th><th>Animated</th><th>Orientation</th></tr></thead><tbody><tr><td>PNG</td><td>IHDR width/height (big-endian)</td><td><code>acTL</code> chunk before <code>IDAT</code> (APNG)</td><td>—</td></tr><tr><td>GIF</td><td>Logical screen descriptor</td><td>More than one image descriptor or a <code>NETSCAPE2.0</code> / <code>ANIMEXTS</code> application extension</td><td>—</td></tr><tr><td>JPEG</td><td>SOF0/1/2/3/5/6/7/9/10/11/13/14/15 markers</td><td>false</td><td>EXIF APP1 IFD0 tag <code>0x0112</code> (1..=8), little or big endian TIFF</td></tr><tr><td>WebP</td><td><code>VP8 </code>, <code>VP8L</code>, or <code>VP8X</code> canvas</td><td><code>ANIM</code> chunk or <code>VP8X</code> animation flag</td><td>—</td></tr><tr><td>BMP</td><td>DIB header (core 12-byte or ≥ 40-byte info header; negative height = top-down)</td><td>false</td><td>—</td></tr><tr><td>TIFF</td><td>IFD0 tags 256 (width), 257 (height), SHORT or LONG, II/MM byte order</td><td>false</td><td>—</td></tr><tr><td>ICO</td><td>First directory entry; 0 means 256</td><td>false</td><td>—</td></tr><tr><td>SVG</td><td>Opening <code>&lt;svg&gt;</code> <code>width</code>/<code>height</code> (unitless or <code>px</code>) or <code>viewBox</code></td><td>false</td><td>—</td></tr><tr><td>PSD</td><td>Header height then width (big-endian)</td><td>false</td><td>—</td></tr><tr><td>AVIF</td><td>First <code>ispe</code> box under <code>meta</code>/<code>iprp</code>/<code>ipco</code></td><td><code>avis</code> major brand</td><td>—</td></tr></tbody></table></div>
 <h2 id="behaviour-notes-and-divergences">Behaviour notes and divergences</h2>
-<ul><li>The gem raises on unreadable or unrecognised images; this crate returns <code>Err(FastImageError::...)</code>.</li><li><code>from_bytes</code> never reads pixel data beyond headers and never panics; tests feed every truncated prefix of each fixture.</li><li>SVG sizes with non-pixel CSS units (<code>%</code>, <code>em</code>, <code>pt</code>) are ignored and fall back to <code>viewBox</code>; fractional pixel sizes are rounded to the nearest whole number.</li><li>ICO embedded PNG/bitmap payloads are not inspected; dimensions come from the directory entry.</li><li>GIF animation detection scans blocks after the logical screen descriptor; a truncated block list ends the scan without failing once dimensions are known.</li></ul>
+<ul><li>The gem raises on unreadable or unrecognised images; this crate returns <code>Err(FastImageError::...)</code>.</li><li><code>from_bytes</code> never reads pixel data beyond headers and never panics; tests feed every truncated prefix of each fixture.</li><li>SVG sizes with non-pixel CSS units (<code>%</code>, <code>em</code>, <code>pt</code>) are ignored and fall back to <code>viewBox</code>; if no usable <code>viewBox</code> remains, parsing returns <code>Invalid</code>. Fractional pixel sizes are rounded to the nearest whole number, and unitless or <code>px</code> values are the only accepted forms. XML declarations, BOMs, leading whitespace and mixed-case tag/attribute names are tolerated.</li><li>ICO embedded PNG/bitmap payloads are not inspected; dimensions come from the directory entry.</li><li>GIF animation detection scans blocks after the logical screen descriptor; a truncated block list ends the scan without failing once dimensions are known.</li></ul>
 <h2 id="limits">Limits</h2>
 <ul><li>No WebP chunk CRC validation, no JPEG entropy-data validation, no PNG CRC validation: only headers and container structure are checked.</li><li>EXIF parsing reads IFD0 only (no GPS, no extended EXIF) and only for JPEG.</li><li>TIFF reads IFD0 only (no BigTIFF, no EXIF sub-IFDs).</li><li>AVIF support covers the <code>meta -&gt; iprp -&gt; ipco -&gt; ispe</code> path used by still and animated AVIF images; HEIC is not part of this crate (use <code>marcel</code> for MIME).</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>

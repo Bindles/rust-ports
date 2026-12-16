@@ -40,7 +40,7 @@
       <a href="https://github.com/Bindles/strong-migrations/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
-    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#examples">Examples</a> · <a href="#errors-and-edge-cases">Errors and edge cases</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
 <p>Migration safety checker for Rust, shaped like the <code>strong_migrations</code> gem: classify operations as safe or dangerous, explain why, suggest a safer path and allowlist reviewed operations.</p>
 <p><strong>Ports:</strong> the <code>strong_migrations</code> gem.</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
@@ -67,11 +67,57 @@ let dangerous = checker.check(&amp;Operation::RemoveColumn {
 assert_eq!(dangerous.safety, Safety::Dangerous);
 assert!(dangerous.safer_alternative.is_some());</code></pre>
 <h2 id="api">API</h2>
-<ul><li><code>Operation</code>: <code>AddColumn</code>, <code>RemoveColumn</code>, <code>RenameColumn</code>, <code>ChangeColumn</code>, <code>AddIndex</code>, <code>RemoveIndex</code>, <code>AddReference</code>, <code>Execute</code>; <code>name()</code> returns the allowlist key.</li><li><code>Checker::new</code>, <code>allow(name)</code>, <code>allow_all(names)</code>, <code>check</code>, <code>check_all</code>, <code>is_safe</code>.</li><li><code>Finding { operation, safety, reason, safer_alternative, allowlisted }</code>.</li><li><code>Safety</code>: <code>Safe</code> or <code>Dangerous</code>.</li></ul>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Description</th></tr></thead><tbody><tr><td><code>Operation</code></td><td>One migration operation: <code>AddColumn</code>, <code>RemoveColumn</code>, <code>RenameColumn</code>, <code>ChangeColumn</code>, <code>AddIndex</code>, <code>RemoveIndex</code>, <code>AddReference</code>, or <code>Execute</code>.</td></tr><tr><td><code>Operation::name()</code></td><td>Return the stable allowlist key for the operation.</td></tr><tr><td><code>Safety</code></td><td><code>Safe</code> or <code>Dangerous</code>.</td></tr><tr><td><code>Finding { operation, safety, reason, safer_alternative, allowlisted }</code></td><td>Result of checking one operation. <code>operation</code> is a clone of the checked operation.</td></tr><tr><td><code>Checker::new()</code> / <code>Checker::default()</code></td><td>Create a checker with an empty allowlist.</td></tr><tr><td><code>Checker::allow(name)</code></td><td>Return a checker with one operation name appended to its allowlist.</td></tr><tr><td><code>Checker::allow_all(names)</code></td><td>Append several operation names to the allowlist in place.</td></tr><tr><td><code>Checker::check(&amp;Operation)</code></td><td>Classify one operation and return its <code>Finding</code>.</td></tr><tr><td><code>Checker::check_all(&amp;[Operation])</code></td><td>Check operations in order and return one finding per operation.</td></tr><tr><td><code>Checker::is_safe(&amp;Operation)</code></td><td>Return <code>true</code> when <code>check</code> reports <code>Safety::Safe</code>.</td></tr><tr><td><code>Checker.allowlist</code></td><td>Public <code>Vec&lt;String&gt;</code> of allowlisted operation names.</td></tr></tbody></table></div>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li><code>AddColumn</code> is safe only when it has no default and is nullable. Any default, or <code>NOT NULL</code> without a default, is dangerous.</li><li><code>AddIndex</code> is safe when <code>concurrently</code> is true or <code>algorithm</code> is <code>concurrently</code> (case-insensitive). <code>RemoveIndex</code> is safe only with <code>concurrently</code>.</li><li><code>AddReference</code> is safe without a foreign key; foreign keys are dangerous.</li><li>Remove, rename and type-change operations, and raw <code>Execute</code> SQL, are dangerous.</li><li>An allowlisted operation name returns <code>Safety::Safe</code> with <code>allowlisted = true</code>, reason <code>allowed by the caller's allowlist</code> and no alternative.</li></ul>
+<ul><li><code>Operation::name()</code> returns: <code>add_column</code>, <code>remove_column</code>, <code>rename_column</code>, <code>change_column</code>, <code>add_index</code>, <code>remove_index</code>, <code>add_reference</code> and <code>execute</code>.</li><li>Allowlist matching is exact and case-sensitive. <code>EXECUTE</code> does not allow <code>execute</code>. The allowlist is checked before classification.</li><li>An allowlisted operation returns <code>Safety::Safe</code>, <code>allowlisted = true</code>, reason <code>allowed by the caller's allowlist</code>, and <code>safer_alternative = None</code>. This applies to operations that would otherwise be safe as well as dangerous ones.</li><li><code>AddColumn</code> is safe only when <code>default</code> is <code>None</code> and <code>nullable</code> is <code>true</code>. Any default is dangerous because adding a column with a default can rewrite the table; a <code>NOT NULL</code> column without a default is dangerous because existing rows have no value.</li><li><code>AddIndex</code> is safe when <code>concurrently</code> is <code>true</code> or when <code>algorithm</code> is <code>concurrently</code> ignoring ASCII case. An algorithm with extra whitespace, such as <code>" concurrently "</code>, is not treated as safe. <code>RemoveIndex</code> is safe only when <code>concurrently</code> is <code>true</code>.</li><li><code>AddReference</code> is safe when <code>foreign_key</code> is <code>false</code>; adding the foreign key with the reference is dangerous because validation can lock writes.</li><li><code>RemoveColumn</code>, <code>RenameColumn</code>, <code>ChangeColumn</code> and <code>Execute</code> are always dangerous unless allowlisted.</li><li>Every dangerous non-allowlisted finding has a non-empty static reason and a <code>Some</code> safer alternative. Safe non-allowlisted findings have <code>None</code> as the alternative. <code>check_all</code> preserves input order, and an empty input returns an empty vector.</li><li>Checkers are cloneable; changing a cloned checker's allowlist does not change the original.</li></ul>
+<h2 id="examples">Examples</h2>
+<p>Checking index and reference operations:</p>
+<pre><code>use strong_migrations::{Checker, Operation, Safety};
+
+let checker = Checker::new();
+let slow_index = Operation::AddIndex {
+    table: "posts".to_string(),
+    columns: vec!["title".to_string()],
+    concurrently: false,
+    algorithm: None,
+};
+let finding = checker.check(&amp;slow_index);
+assert_eq!(finding.safety, Safety::Dangerous);
+assert_eq!(finding.safer_alternative, Some("build the index concurrently outside a transaction"));
+
+let fast_index = Operation::AddIndex {
+    table: "posts".to_string(),
+    columns: vec!["title".to_string()],
+    concurrently: false,
+    algorithm: Some("CONCURRENTLY".to_string()),
+};
+assert_eq!(checker.check(&amp;fast_index).safety, Safety::Safe);
+
+let plain_reference = Operation::AddReference {
+    table: "comments".to_string(),
+    column: "post_id".to_string(),
+    foreign_key: false,
+};
+assert_eq!(checker.check(&amp;plain_reference).safety, Safety::Safe);</code></pre>
+<p>Allowlisting reviewed operations:</p>
+<pre><code>use strong_migrations::{Checker, Operation, Safety};
+
+let mut checker = Checker::new();
+let sql = Operation::Execute {
+    sql: "UPDATE users SET admin = false".to_string(),
+};
+assert_eq!(checker.check(&amp;sql).safety, Safety::Dangerous);
+checker.allow_all(&amp;["execute"]);
+let finding = checker.check(&amp;sql);
+assert_eq!(finding.safety, Safety::Safe);
+assert!(finding.allowlisted);
+assert_eq!(finding.reason, "allowed by the caller's allowlist");
+assert_eq!(finding.safer_alternative, None);
+assert!(checker.is_safe(&amp;sql));</code></pre>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<ul><li>Classification never returns an error and never panics; every operation yields a <code>Finding</code>.</li><li>Table, column and SQL strings are carried through in the finding and are not parsed or validated.</li><li><code>AddIndex</code> with <code>concurrently = true</code> is safe even if <code>algorithm</code> names another value; <code>AddReference</code> with <code>foreign_key = false</code> is safe without checking any nullable flag because the operation has no such field.</li><li><code>allow_all(&amp;[])</code> changes nothing, duplicate allowlist entries are kept, and <code>Checker.allowlist</code> can be edited directly as a public field.</li><li>An allowlisted safe operation still reports <code>allowlisted = true</code> and the allowlist reason.</li><li><code>Findings</code> are cloneable, and <code>Safety</code> is <code>Copy</code>.</li></ul>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>Static checker only: no database connection, SQL parsing, Rails migration runner or automatic rewrite.</li><li>Every dangerous finding has a static reason and alternative. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>This is a static checker only. It does not connect to a database, parse SQL, run Rails migrations or rewrite SQL automatically.</li><li>The operation model is intentionally small; safety rules are fixed and there is no custom rule or configuration API beyond the allowlist.</li><li>Reasons and alternatives are static strings tailored to the operation category, not specific table or column analysis.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="tests">Tests</h2>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings

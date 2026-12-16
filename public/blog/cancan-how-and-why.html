@@ -30,7 +30,7 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 3 min read · Rails gem port</p>
     <h1>cancan: how it works, and why</h1>
     <p class="sub">Authorization rules shaped like the cancancan gem: allow and deny rules, guards, wildcards and accessible_by filtering.</p>
 <p>Authorization rules for Rust shaped like the <a href="https://github.com/CanCanCommunity/cancancan">CanCanCan</a> gem. Allow and deny rules, optional conditions over JSON records, <code>manage</code> / <code>all</code> wildcards, last-rule-wins evaluation and in-memory <code>accessible_by</code> filtering.</p>
@@ -54,7 +54,21 @@ assert!(!ability.can_record("update", "Post", &amp;locked));
 assert!(ability.can_record("update", "Post", &amp;draft));
 assert!(ability.authorize_record("update", "Post", &amp;draft).is_ok());</code></pre>
 <h2 id="behaviour">Behaviour</h2>
-<ul><li><strong>Matching:</strong> an action matches when <code>rule.action == action</code> or <code>rule.action == "manage"</code>; a subject matches when <code>rule.subject == subject</code> or <code>rule.subject == "all"</code>.</li><li><strong>Last rule wins:</strong> rules are evaluated from last declared to first. The first matching rule decides. For <code>can_record</code>, a conditional rule whose condition returns <code>false</code> is skipped, so an earlier rule can still apply (<code>allow("update", "Post").deny_when("update", "Post", |p| p["locked"] == true)</code> allows unlocked posts and blocks locked ones).</li><li><strong>Class vs record:</strong> <code>can</code> and <code>authorize</code> ignore conditions and return the behaviour (allow or deny) of the last rule matching action and subject. No matching rule means <code>false</code>.</li><li><strong>Errors:</strong> <code>authorize</code> and <code>authorize_record</code> return <code>Unauthorized { action, subject }</code> with the arguments exactly as given.</li><li><strong>Clones:</strong> <code>Ability</code> stores its rules behind an <code>Arc</code>. Cloning is cheap; adding rules to a clone copies the rule list only when shared, so branches do not leak into each other.</li></ul>
+<p>Example with <code>manage</code> / <code>all</code>, record filtering and an authorization error:</p>
+<pre><code>use cancan::Ability;
+use serde_json::json;
+
+let ability = Ability::new()
+    .allow("manage", "all")
+    .deny("destroy", "Comment");
+assert!(ability.can("update", "Post"));
+assert!(!ability.can("destroy", "Comment"));
+
+let posts = vec![json!({"id": 1, "locked": false}), json!({"id": 2, "locked": true})];
+let visible = ability.accessible_by("update", "Post", &amp;posts);
+assert_eq!(visible.len(), 2);
+assert_eq!(ability.authorize("destroy", "Comment").unwrap_err().subject, "Comment");</code></pre>
+<ul><li><strong>Matching:</strong> an action matches when <code>rule.action == action</code> or <code>rule.action == "manage"</code>; a subject matches when <code>rule.subject == subject</code> or <code>rule.subject == "all"</code>. Matching is exact and case-sensitive.</li><li><strong>Last rule wins:</strong> rules are evaluated from last declared to first. The first matching rule decides. For <code>can_record</code>, a conditional rule whose condition returns <code>false</code> is skipped, so an earlier rule can still apply (<code>allow("update", "Post").deny_when("update", "Post", |p| p["locked"] == true)</code> allows unlocked posts and blocks locked ones).</li><li><strong>Class vs record:</strong> <code>can</code> and <code>authorize</code> ignore conditions and return the behaviour (allow or deny) of the last rule matching action and subject. No matching rule means <code>false</code>.</li><li><strong>Errors:</strong> <code>authorize</code> and <code>authorize_record</code> return <code>Unauthorized { action, subject }</code> with the arguments exactly as given.</li><li><strong>Clones:</strong> <code>Ability</code> stores its rules behind an <code>Arc</code>. Cloning is cheap; adding rules to a clone copies the rule list only when shared, so branches do not leak into each other.</li><li><strong>Records and closures:</strong> conditions receive the whole JSON record. Indexing a missing key or a non-object (<code>null</code>, arrays, strings) in <code>serde_json::Value</code> yields <code>Null</code> rather than panicking, so closures should compare against <code>json!(...)</code> and return <code>false</code> for absent data. For example, <code>|post| post["owner"]["id"] == json!(1)</code> is safe for <code>{}</code> and <code>null</code>.</li></ul>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>Records are <code>serde_json::Value</code> objects; subjects are caller-provided strings (<code>"Post"</code>, <code>"Comment"</code>, ...). There is no model class registry.</li><li><code>accessible_by</code> filters an in-memory slice. It does not generate SQL scopes; for a large database workload, translate the same rules into your query.</li><li>No action aliasing (<code>read</code> covering <code>index</code>/<code>show</code>) and no <code>cannot</code> block DSL. Use <code>deny</code> / <code>deny_when</code> in the order you want.</li><li><code>manage</code> and <code>all</code> are the only wildcards; they are matched literally against rule strings.</li><li>Conditions are <code>Fn(&amp;Value) -&gt; bool + Send + Sync + 'static</code> closures; they cannot be serialized.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>

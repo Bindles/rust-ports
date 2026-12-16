@@ -30,7 +30,7 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 3 min read · Rails gem port</p>
     <h1>view-component: how it works, and why</h1>
     <p class="sub">Server-side component builder shaped like view_component: templates, attributes, slots, escaping and collection rendering.</p>
 <p>Server-side component builder for Rust, shaped like <code>view_component</code>: template strings with attributes, content, named slots, HTML escaping and collection rendering.</p>
@@ -49,9 +49,32 @@ assert_eq!(
     "&lt;article id=\"post-1\"&gt;&lt;h2&gt;Hello&lt;/h2&gt;&lt;p&gt;Body &amp;lt;b&amp;gt;text&amp;lt;/b&amp;gt;&lt;/p&gt;&lt;/article&gt;"
 );</code></pre>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Attribute values, slot content and main content are HTML escaped. Templates are trusted markup and are not escaped.</li><li>Setting an attribute twice replaces the value in place and keeps its original position.</li><li>Placeholders with no matching slot stay in the output; default content is empty.</li><li><code>render_collection</code> makes one component per item and concatenates the HTML.</li></ul>
+<ul><li>Templates are trusted markup and are not escaped. Only the three placeholder families are replaced: <code>{{attributes}}</code>, <code>{{content}}</code> and <code>{{slot:name}}</code>.</li><li><strong>Substitution is single-pass.</strong> Attribute values, slot values and main content are inserted as literal output and are never scanned for placeholders again. A content value of <code>{{slot:title}}</code> stays that text instead of expanding the title slot, and an attribute value containing <code>{{content}}</code> stays literal.</li><li>Attribute values, slot values and main content are HTML escaped. Attribute names are emitted verbatim, like the template, so they must be trusted markup names and never user input.</li><li>Repeated placeholders all expand. <code>{{slot:x}}-{{slot:x}}</code> renders the slot twice.</li><li>Unknown placeholders such as <code>{{unknown}}</code> and <code>{{slot:missing}}</code> stay in the output unchanged. Unclosed <code>{{</code> sequences and braces in ordinary text are preserved too.</li><li>Missing main content defaults to an empty string. A missing slot keeps its placeholder rather than becoming empty.</li><li>Empty slot names work: set <code>slot("", "value")</code> and use <code>{{slot:}}</code> in the template. Slot names containing <code>}}</code> cannot be matched because the token ends at the first <code>}}</code>.</li><li>Attributes keep insertion order. Setting an attribute twice replaces its value in place and keeps its original position. <code>get</code> returns the original raw value while <code>render</code> escapes it.</li><li><code>escape_html</code> escapes five characters: <code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>"</code> and <code>'</code>. It does not remove tags or sanitize HTML; <code>&lt;b&gt;</code> becomes visible text <code>&amp;lt;b&amp;gt;</code>.</li><li><code>render_collection</code> on an empty slice returns an empty string and does not call the closure.</li></ul>
+<h2 id="detailed-examples">Detailed examples</h2>
+<p>Escape untrusted content while keeping placeholders literal:</p>
+<pre><code>use view_component::Component;
+
+let card = Component::new("&lt;div{{attributes}}&gt;&lt;h2&gt;{{slot:title}}&lt;/h2&gt;&lt;p&gt;{{content}}&lt;/p&gt;&lt;/div&gt;")
+    .attribute("id", "post-1")
+    .attribute("title", "{{content}} &amp; more")
+    .slot("title", "Tom &amp; Jerry's")
+    .content("{{slot:title}} &lt;script&gt;alert(1)&lt;/script&gt;");
+assert_eq!(
+    card.render(),
+    "&lt;div id=\"post-1\" title=\"{{content}} &amp;amp; more\"&gt;&lt;h2&gt;Tom &amp;amp; Jerry&amp;#x27;s&lt;/h2&gt;&lt;p&gt;{{slot:title}} &amp;lt;script&amp;gt;alert(1)&amp;lt;/script&amp;gt;&lt;/p&gt;&lt;/div&gt;"
+);</code></pre>
+<p>Render a list of components:</p>
+<pre><code>use view_component::{render_collection, Component};
+
+let titles = ["One", "Two"];
+let html = render_collection(&amp;titles, |title| {
+    Component::new("&lt;li&gt;{{content}}&lt;/li&gt;").content(*title)
+});
+assert_eq!(html, "&lt;li&gt;One&lt;/li&gt;&lt;li&gt;Two&lt;/li&gt;");</code></pre>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<p>All operations are infallible and there is no error type. An empty template renders as <code>""</code>. Unknown, missing and malformed placeholders never panic; they are copied to the output. Escaping handles empty strings and Unicode safely. Attribute names are never validated or escaped, so callers must pass trusted names. <code>Attributes::get</code> returns raw values, not escaped HTML.</p>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No ERB, partials, template compilation, lifecycle hooks, sidecar templates or Rails view context.</li><li>No raw/untrusted template mode and no HTML sanitizer. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>No ERB, partials, template compilation, lifecycle hooks, sidecar templates or Rails view context.</li><li>No raw/untrusted template mode and no HTML sanitizer. Templates and attribute names are trusted; content, slot values and attribute values are escaped.</li><li>Rendering uses a single linear pass and a small set of placeholder tokens; there is no expression language, loops or conditionals.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
 <p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/view-component">view-component guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/view-component">source on GitHub</a>, or the <a href="https://github.com/Bindles/view-component/archive/refs/heads/main.tar.gz">source archive</a>.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/view-component">Read the view-component guide</a> · <a href="https://github.com/Bindles/view-component">Source on GitHub</a></p>

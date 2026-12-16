@@ -84,7 +84,7 @@ fn main() {
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features</code></pre>
-<p>The suite covers language parsing, builder defaults, pinned cardinals and ordinals in all four languages, boundaries, negatives, zero ordinals, ordinal numerals, range errors and invalid-ordinal errors.</p>
+<p>The suite covers language parsing, builder defaults, pinned cardinals and ordinals in all four languages, boundaries, negatives, zero ordinals, ordinal numerals, range errors and invalid-ordinal errors. It also scans a cross-language grid of cardinal and ordinal values to check that every output is non-empty (except the documented Spanish zero ordinal), trimmed and free of double spaces.</p>
 <h2 id="license">License</h2>
 <p>MIT. See <a href="https://github.com/Bindles/num2words/blob/main/LICENSE">LICENSE</a>.</p>
     <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/num2words">Source on GitHub</a></p>

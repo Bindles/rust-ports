@@ -40,7 +40,7 @@
       <a href="https://github.com/Bindles/view-component/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
-    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#detailed-examples">Detailed examples</a> · <a href="#errors-and-edge-cases">Errors and edge cases</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
 <p>Server-side component builder for Rust, shaped like <code>view_component</code>: template strings with attributes, content, named slots, HTML escaping and collection rendering.</p>
 <p><strong>Ports:</strong> the <code>view_component</code> gem.</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
@@ -61,15 +61,44 @@ assert_eq!(
     "&lt;article id=\"post-1\"&gt;&lt;h2&gt;Hello&lt;/h2&gt;&lt;p&gt;Body &amp;lt;b&amp;gt;text&amp;lt;/b&amp;gt;&lt;/p&gt;&lt;/article&gt;"
 );</code></pre>
 <h2 id="api">API</h2>
-<ul><li><code>Component::new(template)</code> with builder methods <code>attribute</code>, <code>slot</code> and <code>content</code>.</li><li><code>Component::render</code> replaces <code>{{attributes}}</code>, <code>{{slot:&lt;name&gt;}}</code> and <code>{{content}}</code>.</li><li><code>Attributes::{new, set, attribute, get, render}</code> keep ordered, escaped <code>name="value"</code> pairs.</li><li><code>escape_html</code> escapes <code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>"</code> and <code>'</code>.</li><li><code>render_collection(items, renderer)</code> joins rendered components in input order.</li></ul>
+<p><code>escape_html(input)</code> escapes element text and quoted attribute values: <code>&amp;</code> becomes <code>&amp;amp;</code>, <code>&lt;</code> becomes <code>&amp;lt;</code>, <code>&gt;</code> becomes <code>&amp;gt;</code>, <code>"</code> becomes <code>&amp;quot;</code>, and <code>'</code> becomes <code>&amp;#x27;</code>. Other characters, including Unicode, pass through unchanged.</p>
+<p><code>Attributes</code> stores ordered attributes and derives <code>Debug</code>, <code>Clone</code>, <code>Default</code>, <code>PartialEq</code> and <code>Eq</code>.</p>
+<ul><li><code>Attributes::new()</code> creates an empty attribute set.</li><li><code>set(&amp;mut self, name, value)</code> adds an attribute, or replaces an existing value in place while keeping its position.</li><li><code>attribute(self, name, value)</code> is the chaining form of <code>set</code>.</li><li><code>get(name)</code> returns the raw, unescaped value, or <code>None</code>.</li><li><code>render()</code> returns <code> name="value"</code> pairs with a leading space for each attribute and escaped values. An empty set renders as an empty string.</li></ul>
+<p><code>Component</code> stores a template, attributes, main content and named slots. It derives <code>Debug</code>, <code>Clone</code>, <code>PartialEq</code> and <code>Eq</code>.</p>
+<ul><li><code>Component::new(template)</code> creates a component from a trusted template string.</li><li><code>attribute(name, value)</code> sets an attribute and returns the component.</li><li><code>content(content)</code> sets the main content substituted for <code>{{content}}</code>.</li><li><code>slot(name, content)</code> sets a named slot substituted for <code>{{slot:name}}</code>. Setting the same slot again replaces its content.</li><li><code>template()</code> returns the original template string.</li><li><code>render()</code> returns the template with placeholders substituted.</li></ul>
+<p><code>render_collection(items, renderer)</code> calls the closure for each item, renders every returned component and concatenates the HTML in input order with no separator.</p>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Attribute values, slot content and main content are HTML escaped. Templates are trusted markup and are not escaped.</li><li>Setting an attribute twice replaces the value in place and keeps its original position.</li><li>Placeholders with no matching slot stay in the output; default content is empty.</li><li><code>render_collection</code> makes one component per item and concatenates the HTML.</li></ul>
+<ul><li>Templates are trusted markup and are not escaped. Only the three placeholder families are replaced: <code>{{attributes}}</code>, <code>{{content}}</code> and <code>{{slot:name}}</code>.</li><li><strong>Substitution is single-pass.</strong> Attribute values, slot values and main content are inserted as literal output and are never scanned for placeholders again. A content value of <code>{{slot:title}}</code> stays that text instead of expanding the title slot, and an attribute value containing <code>{{content}}</code> stays literal.</li><li>Attribute values, slot values and main content are HTML escaped. Attribute names are emitted verbatim, like the template, so they must be trusted markup names and never user input.</li><li>Repeated placeholders all expand. <code>{{slot:x}}-{{slot:x}}</code> renders the slot twice.</li><li>Unknown placeholders such as <code>{{unknown}}</code> and <code>{{slot:missing}}</code> stay in the output unchanged. Unclosed <code>{{</code> sequences and braces in ordinary text are preserved too.</li><li>Missing main content defaults to an empty string. A missing slot keeps its placeholder rather than becoming empty.</li><li>Empty slot names work: set <code>slot("", "value")</code> and use <code>{{slot:}}</code> in the template. Slot names containing <code>}}</code> cannot be matched because the token ends at the first <code>}}</code>.</li><li>Attributes keep insertion order. Setting an attribute twice replaces its value in place and keeps its original position. <code>get</code> returns the original raw value while <code>render</code> escapes it.</li><li><code>escape_html</code> escapes five characters: <code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>"</code> and <code>'</code>. It does not remove tags or sanitize HTML; <code>&lt;b&gt;</code> becomes visible text <code>&amp;lt;b&amp;gt;</code>.</li><li><code>render_collection</code> on an empty slice returns an empty string and does not call the closure.</li></ul>
+<h2 id="detailed-examples">Detailed examples</h2>
+<p>Escape untrusted content while keeping placeholders literal:</p>
+<pre><code>use view_component::Component;
+
+let card = Component::new("&lt;div{{attributes}}&gt;&lt;h2&gt;{{slot:title}}&lt;/h2&gt;&lt;p&gt;{{content}}&lt;/p&gt;&lt;/div&gt;")
+    .attribute("id", "post-1")
+    .attribute("title", "{{content}} &amp; more")
+    .slot("title", "Tom &amp; Jerry's")
+    .content("{{slot:title}} &lt;script&gt;alert(1)&lt;/script&gt;");
+assert_eq!(
+    card.render(),
+    "&lt;div id=\"post-1\" title=\"{{content}} &amp;amp; more\"&gt;&lt;h2&gt;Tom &amp;amp; Jerry&amp;#x27;s&lt;/h2&gt;&lt;p&gt;{{slot:title}} &amp;lt;script&amp;gt;alert(1)&amp;lt;/script&amp;gt;&lt;/p&gt;&lt;/div&gt;"
+);</code></pre>
+<p>Render a list of components:</p>
+<pre><code>use view_component::{render_collection, Component};
+
+let titles = ["One", "Two"];
+let html = render_collection(&amp;titles, |title| {
+    Component::new("&lt;li&gt;{{content}}&lt;/li&gt;").content(*title)
+});
+assert_eq!(html, "&lt;li&gt;One&lt;/li&gt;&lt;li&gt;Two&lt;/li&gt;");</code></pre>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<p>All operations are infallible and there is no error type. An empty template renders as <code>""</code>. Unknown, missing and malformed placeholders never panic; they are copied to the output. Escaping handles empty strings and Unicode safely. Attribute names are never validated or escaped, so callers must pass trusted names. <code>Attributes::get</code> returns raw values, not escaped HTML.</p>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No ERB, partials, template compilation, lifecycle hooks, sidecar templates or Rails view context.</li><li>No raw/untrusted template mode and no HTML sanitizer. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>No ERB, partials, template compilation, lifecycle hooks, sidecar templates or Rails view context.</li><li>No raw/untrusted template mode and no HTML sanitizer. Templates and attribute names are trusted; content, slot values and attribute values are escaped.</li><li>Rendering uses a single linear pass and a small set of placeholder tokens; there is no expression language, loops or conditionals.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="tests">Tests</h2>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features</code></pre>
+<p>The suite has 15 integration tests and one runnable doctest. Tests cover escaping, attributes, content, slots, single-pass placeholder safety, unknown and malformed placeholders, repeated placeholders, collection rendering, clones and repeatable renders.</p>
 <h2 id="license">License</h2>
 <p>MIT. See <a href="https://github.com/Bindles/view-component/blob/main/LICENSE">LICENSE</a>.</p>
     <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/view-component">Source on GitHub</a></p>

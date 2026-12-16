@@ -62,13 +62,18 @@ fn main() -&gt; Result&lt;(), jwt_auth::JwtError&gt; {
     assert_eq!(decoded.header().typ.as_deref(), Some("JWT"));
     Ok(())
 }</code></pre>
-<p>Revocation and the axum extractor:</p>
+<p>Revocation checks the <code>jti</code> claim, so tokens without <code>jti</code> cannot be revoked. The axum extractor reads a <code>JwtAuth</code> extension and a bearer token:</p>
 <pre><code>use axum::{Extension, Router, routing::get};
-use jwt_auth::{AuthenticatedToken, JwtAuth, JwtConfig};
+use jwt_auth::{AuthenticatedToken, JwtAuth, JwtConfig, JwtError};
+use serde_json::json;
 
 let config = JwtConfig::new(b"super-secret-key");
+let token = config
+    .encode(&amp;json!({"sub": "user-1", "jti": "token-1"}))
+    .unwrap();
 let auth = JwtAuth::new(config);
 auth.revoke("token-1", None);
+assert_eq!(auth.verify(&amp;token, 0), Err(JwtError::Revoked));
 
 let app: Router = Router::new()
     .route("/me", get(|token: AuthenticatedToken| async move {

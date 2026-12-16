@@ -30,7 +30,7 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 3 min read · Rails gem port</p>
     <h1>noticed: how it works, and why</h1>
     <p class="sub">Notification pipeline shaped like the noticed gem: recipients, params, channels, read state and grouping.</p>
 <p>Notification pipeline for Rust, shaped like the <code>noticed</code> gem: recipients, kinds, params, in-app and email channels, read state and grouping.</p>
@@ -52,9 +52,63 @@ assert_eq!(notifier.emails().len(), 1);
 assert!(notifier.mark_read(id, 500));
 assert_eq!(notifier.unread_count("ada"), 0);</code></pre>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Input is validated before anything is stored: empty recipient, empty kind, no channels or an email without <code>local@domain.tld</code> returns an error and creates nothing.</li><li>Each channel records one delivery. Email deliveries are appended as <code>(address, body)</code> to the outbox.</li><li>A <code>grouping</code> param sets the notification grouping key.</li><li><code>mark_read</code> returns <code>true</code> only for an unread notification; repeated calls return <code>false</code> and keep the first read time.</li></ul>
+<ul><li>Validation runs before any state changes. An empty or whitespace-only recipient returns <code>UnknownRecipient</code>; an empty or whitespace-only kind returns <code>EmptyKind</code>; an empty channel list returns <code>NoChannels</code>.</li><li>Every email address is checked before the notification id is assigned. If any address fails, nothing is stored, the next id does not change and no email is queued.</li><li>The email shape check rejects any whitespace, requires exactly one <code>@</code>, requires a non-empty local part and domain, requires at least one dot in the domain, and rejects empty domain labels such as <code>a@b..c</code>, leading dots and trailing dots. It accepts ordinary mailbox characters such as letters, digits, <code>.</code>, <code>_</code>, <code>-</code> and <code>+</code>.</li><li>Each successful call stores exactly one <code>Notification</code>, even when only an email channel is supplied. In-app deliveries are represented by channel entries and read state on that notification; email deliveries also append <code>(address, body)</code> to the outbox.</li><li>The generated email body is exactly <code>"{kind} notification for {recipient}"</code>.</li><li>Recipient matching for <code>notifications</code> and <code>unread_count</code> is exact and case-sensitive. <code>grouped</code> requires the key to be present; a notification without a <code>grouping</code> param is not returned by any <code>grouped</code> query.</li><li><code>Channel</code>, <code>Notification</code>, <code>NoticeError</code> and <code>Notifier</code> are cloneable; cloning a notifier gives an independent store.</li></ul>
+<h2 id="examples">Examples</h2>
+<p>Read state and grouping:</p>
+<pre><code>use noticed::{Channel, Notifier};
+use std::collections::HashMap;
+
+let mut notifier = Notifier::new();
+let mut params = HashMap::new();
+params.insert("grouping".to_string(), "post:1".to_string());
+
+let first = notifier
+    .notify("ada", "post.liked", params.clone(), &amp;[Channel::InApp])
+    .unwrap();
+let second = notifier
+    .notify("ada", "post.commented", params, &amp;[Channel::InApp])
+    .unwrap();
+
+assert_eq!(notifier.grouped("ada", "post:1").len(), 2);
+assert_eq!(notifier.unread_count("ada"), 2);
+assert!(notifier.mark_read(first, 100));
+assert!(!notifier.mark_read(first, 200));
+assert_eq!(notifier.notifications("ada")[0].read_at, Some(100));
+assert_eq!(notifier.unread_count("ada"), 1);
+assert!(notifier.mark_read(second, 300));
+assert_eq!(notifier.unread_count("ada"), 0);</code></pre>
+<p>Email delivery and validation:</p>
+<pre><code>use noticed::{Channel, NoticeError, Notifier};
+use std::collections::HashMap;
+
+let mut notifier = Notifier::new();
+assert_eq!(
+    notifier.notify(
+        "ada",
+        "welcome",
+        HashMap::new(),
+        &amp;[Channel::Email("bad@".to_string())],
+    ),
+    Err(NoticeError::InvalidEmail("bad@".to_string()))
+);
+assert!(notifier.emails().is_empty());
+
+let id = notifier
+    .notify(
+        "ada",
+        "welcome",
+        HashMap::new(),
+        &amp;[Channel::Email("ada+alerts@sub.example.test".to_string())],
+    )
+    .unwrap();
+assert_eq!(id, 1);
+assert_eq!(notifier.emails()[0].0, "ada+alerts@sub.example.test");
+assert_eq!(notifier.emails()[0].1, "welcome notification for ada");
+assert_eq!(notifier.deliveries(id).len(), 1);</code></pre>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<ul><li><code>Display</code> messages are stable: <code>recipient is empty</code>, <code>notification kind is empty</code>, <code>at least one channel is required</code>, and <code>invalid email address: &lt;address&gt;</code>.</li><li>Unknown notification ids make <code>mark_read</code> return <code>false</code>; <code>deliveries</code> for an unknown id returns an empty vector; queries for unknown recipients return empty results.</li><li>Repeated <code>mark_read</code> calls return <code>false</code> and keep the first read timestamp.</li><li>Duplicate channels are each recorded as separate deliveries. Duplicate email addresses queue separate emails.</li><li>Empty <code>params</code> and an empty grouping value are allowed. An empty recipient or kind is not.</li></ul>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>In-memory store and email outbox only. No background jobs, database, Action Cable, real SMTP or per-channel hooks.</li><li>Email validation is a simple shape check, not full RFC 5322. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>In-memory store and email outbox only. There is no database, background job queue, Action Cable, SMTP transport or per-channel hook system.</li><li>Notifications cannot be deleted, listed across all recipients, or persisted.</li><li>Email validation is a simple shape check, not full RFC 5322 parsing.</li><li>The crate stores and returns parameters as strings only. Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
 <p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/noticed">noticed guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/noticed">source on GitHub</a>, or the <a href="https://github.com/Bindles/noticed/archive/refs/heads/main.tar.gz">source archive</a>.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/noticed">Read the noticed guide</a> · <a href="https://github.com/Bindles/noticed">Source on GitHub</a></p>

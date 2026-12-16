@@ -68,9 +68,35 @@ fn main() {
 <div class="table-wrap"><table><thead><tr><th>Kind</th><th>Format</th></tr></thead><tbody><tr><td><code>Changed { old, new }</code></td><td><code>{path}: {old} =&gt; {new}</code></td></tr><tr><td><code>Added(new)</code></td><td><code>{path}: added {new}</code></td></tr><tr><td><code>Removed(old)</code></td><td><code>{path}: removed {old}</code></td></tr></tbody></table></div>
 <p>Examples: <code>root['b']: 1 =&gt; 2</code>, <code>root['c']: added 5</code>, <code>root['d']: removed {"k":[1,true]}</code>.</p>
 <h3 id="patch"><code>patch</code></h3>
-<ul><li>Diffs apply in order to a clone of the input; the input and the diff list are not changed.</li><li><code>Changed</code> at <code>root</code> replaces the whole value. <code>Added</code> or <code>Removed</code> at <code>root</code> returns <code>InvalidPath("cannot add or remove root")</code>.</li><li><code>Added</code>: on an object inserts or replaces the key; on an array inserts at index <code>N</code> (shifting later elements) when <code>N &lt;= len</code>, appending when <code>N == len</code>; <code>N &gt; len</code> gives <code>PathNotFound</code>.</li><li><code>Removed</code>: on an object removes the key (<code>PathNotFound</code> when missing); on an array removes the element at index <code>N</code> (<code>PathNotFound</code> when <code>N &gt;= len</code>), shifting later elements left.</li><li><code>Changed</code>: the target key or index must already exist (<code>PathNotFound</code> otherwise).</li><li>Parent traversal through a missing key or index gives <code>PathNotFound</code> with the full diff path. A segment that meets the wrong container kind gives <code>TypeMismatch</code> whose <code>path</code> is the container path reached so far (for example <code>root['a']</code>) and whose <code>message</code> names the expected and found kinds.</li></ul>
+<ul><li>Diffs apply in order to a clone of the input; the input and the diff list are not changed.</li><li><code>Changed</code> at <code>root</code> replaces the whole value. <code>Added</code> or <code>Removed</code> at <code>root</code> returns <code>InvalidPath("cannot add or remove root")</code>.</li><li><code>Added</code>: on an object inserts or replaces the key; on an array inserts at index <code>N</code> (shifting later elements) when <code>N &lt;= len</code>, appending when <code>N == len</code>; <code>N &gt; len</code> gives <code>PathNotFound</code>.</li><li><code>Removed</code>: on an object removes the key (<code>PathNotFound</code> when missing); on an array removes the element at index <code>N</code> (<code>PathNotFound</code> when <code>N &gt;= len</code>), shifting later elements left.</li><li><code>Changed</code>: the target key or index must already exist (<code>PathNotFound</code> otherwise).</li><li>The old value stored in <code>Changed.old</code>, and the value stored in <code>Removed</code>, are descriptive only: <code>patch</code> does not verify them against the input. <code>Added</code> on an object replaces an existing key with its stored value.</li><li>Parent traversal through a missing key or index gives <code>PathNotFound</code> with the full diff path. A segment that meets the wrong container kind gives <code>TypeMismatch</code> whose <code>path</code> is the container path reached so far (for example <code>root['a']</code>) and whose <code>message</code> names the expected and found kinds.</li></ul>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>JSON values only. There are no set/date/custom-object diffs, operators, <code>ignore_order</code>, <code>significant_digits</code>, <code>exclude_paths</code> or report objects.</li><li>Paths differ from Python <code>deepdiff</code>'s <code>root['a'][0]</code>-style <code>path()</code> output only in escaping: quotes and backslashes in keys are backslash-escaped here.</li><li>No float tolerance and no type coercion; <code>1</code> and <code>1.0</code> are different.</li><li><code>patch</code> applies diffs sequentially and does not re-index arbitrary out-of-order array removals. Use the diff list produced by <code>diff</code> (or diffs ordered the same way) for array shrink operations.</li></ul>
+<h2 id="examples">Examples</h2>
+<pre><code>use deepdiff::{patch, Diff, DiffKind};
+use serde_json::json;
+
+let old = json!({"count": 1, "obsolete": true});
+let diffs = vec![
+    Diff {
+        path: "root['count']".to_string(),
+        kind: DiffKind::Changed { old: json!(1), new: json!(2) },
+    },
+    Diff {
+        path: "root['obsolete']".to_string(),
+        kind: DiffKind::Removed(json!(true)),
+    },
+];
+assert_eq!(patch(&amp;old, &amp;diffs).unwrap(), json!({"count": 2}));
+
+let err = patch(
+    &amp;old,
+    &amp;[Diff {
+        path: "root['missing']".to_string(),
+        kind: DiffKind::Removed(json!(null)),
+    }],
+)
+.unwrap_err();
+assert_eq!(err.to_string(), "path not found: root['missing']");</code></pre>
 <h2 id="where-to-go-next">Where to go next</h2>
 <p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/deepdiff">deepdiff guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/deepdiff">source on GitHub</a>, or the <a href="https://github.com/Bindles/deepdiff/archive/refs/heads/main.tar.gz">source archive</a>.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/deepdiff">Read the deepdiff guide</a> · <a href="https://github.com/Bindles/deepdiff">Source on GitHub</a></p>

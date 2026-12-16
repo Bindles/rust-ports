@@ -70,6 +70,22 @@ fn main() {
 }</code></pre>
 <h2 id="behaviour">Behaviour</h2>
 <ul><li><strong>Secrets.</strong> Input is normalized: ASCII whitespace and <code>=</code> characters are removed, ASCII letters are uppercased. The alphabet is RFC 4648 base32 (<code>A-Z2-7</code>). <code>secret()</code> returns the normalized form.</li><li><strong>Decoding.</strong> Unused trailing bits (1 to 4) are ignored. Truncated groups (length modulo 8 of 1, 3 or 6), unknown characters, and secrets that decode to zero bytes return <code>PyotpError::InvalidBase32</code>.</li><li><strong>Validation.</strong> Builder <code>build()</code> checks digits (<code>6..=10</code>), then interval (<code>&gt;= 1</code>), then the secret. Invalid values return <code>InvalidDigits</code>, <code>InvalidPeriod</code> or <code>InvalidBase32</code>.</li><li><strong>Codes.</strong> RFC 4226 dynamic truncation over HMAC-SHA1/SHA256/SHA512 with the 8-byte big-endian counter <code>floor(unix_seconds / interval)</code>; codes are zero-padded to <code>digits</code> characters.</li><li><strong>Verification.</strong> <code>verify</code> trims surrounding whitespace, requires exactly <code>digits</code> ASCII digits and compares in constant time. There is no drift window: check neighbouring time steps or counters yourself.</li><li><strong>Provisioning URI.</strong> <code>otpauth://totp/&lt;label&gt;?&lt;query&gt;</code>. The label is <code>"{issuer}:{name}"</code> when <code>issuer</code> is <code>Some</code> and non-empty, otherwise <code>name</code>. Label and query values percent-encode everything outside <code>A-Za-z0-9-_.~</code> with uppercase hex escapes over UTF-8 bytes. Query order is <code>secret</code>, <code>issuer</code> (only when given and non-empty), <code>algorithm</code> (<code>SHA256</code>/<code>SHA512</code>, omitted for SHA-1), <code>digits</code> (omitted for 6), <code>period</code> (omitted for 30). The secret itself is not percent-encoded.</li><li><strong>Random secrets.</strong> <code>random_base32(length)</code> returns <code>length</code> characters chosen uniformly from the 32-character base32 alphabet using bytes from <code>getrandom</code>; <code>length</code> 0 or above 1024 returns <code>InvalidLength</code>; an OS failure returns <code>Random</code>.</li></ul>
+<h3 id="drift-window-example">Drift window example</h3>
+<p><code>verify</code> checks one exact time step. Check neighbouring steps yourself when clients may have clock drift:</p>
+<pre><code>fn main() {
+    let totp = pyotp::Totp::new("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ").unwrap();
+    let code = "287082"; // valid for step 59 / 30 = 1
+    let now = 60u64;     // next step
+    let window = [-1i64, 0, 1].iter().any(|offset| {
+        let time = if *offset &lt; 0 {
+            now.saturating_sub(totp.interval())
+        } else {
+            now + totp.interval() * (*offset as u64)
+        };
+        totp.verify(code, time)
+    });
+    assert!(window);
+}</code></pre>
 <h3 id="divergences-and-limits">Divergences and limits</h3>
 <ul><li>Time is always passed in (<code>u64</code> Unix seconds); there is no <code>now()</code> helper and no built-in clock.</li><li>No HOTP provisioning helper and no <code>totp</code>-type switch; URIs always use <code>totp</code>.</li><li><code>random_base32</code> lengths whose base32 form is truncated (length modulo 8 of 1, 3 or 6) are generated as specified, but a length of 1 decodes to zero bytes and cannot build a <code>Totp</code>/<code>Hotp</code>; lengths 3 and 6 modulo 8 are rejected as truncated groups. Use lengths such as 16, 20 or 32 for secrets.</li><li>Non-ASCII digits (for example full-width digits) never verify.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>

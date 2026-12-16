@@ -40,7 +40,7 @@
       <a href="https://github.com/Bindles/vcr/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
-    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#errors-and-edge-cases">Errors and edge cases</a> · <a href="#detailed-examples">Detailed examples</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
 <p>HTTP record and replay for Rust, shaped like the <code>vcr</code> gem: named cassettes, request matchers, record modes, one-time replay and header filtering.</p>
 <p><strong>Ports:</strong> the <code>vcr</code> gem.</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
@@ -48,7 +48,7 @@
 <p>Not on crates.io yet. Use a git dependency:</p>
 <pre><code>[dependencies]
 vcr = { git = "https://github.com/Bindles/vcr" }</code></pre>
-<p>Zero dependencies.</p>
+<p>The crate has zero runtime dependencies and supports Rust 1.85 or newer.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use vcr::{Cassette, Matcher, RecordMode, Recorder, Request, Response};
 
@@ -63,11 +63,59 @@ recorder.record(&amp;request, &amp;response).unwrap();
 assert_eq!(recorder.play(&amp;request).unwrap().body, "[]");
 assert!(recorder.play(&amp;request).is_err());</code></pre>
 <h2 id="api">API</h2>
-<ul><li><code>Request::new(method, uri)</code> with <code>.body</code> and <code>.header</code>; <code>Response::new(status, body)</code> with <code>.header</code>.</li><li><code>Cassette::new(name)</code>, <code>len</code>, <code>is_empty</code>; <code>Interaction { request, response }</code>.</li><li><code>Matcher</code>: <code>Method</code>, <code>Uri</code>, <code>Body</code>, <code>Headers</code>; <code>matches(left, right, matchers)</code>.</li><li><code>RecordMode</code>: <code>Once</code>, <code>NewEpisodes</code>, <code>None</code>, <code>All</code>.</li><li><code>Recorder::new(cassette, mode, matchers)</code>, <code>filter_header</code>, <code>cassette</code>, <code>remaining</code>, <code>play</code>, <code>record</code>.</li><li><code>VcrError</code>: <code>NoMatch { method, uri }</code>, <code>Exhausted</code>, <code>RecordingDisabled</code>, <code>AlreadyRecorded</code>.</li></ul>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Purpose</th></tr></thead><tbody><tr><td><code>Request::new(method, uri)</code></td><td>Create a request with no body or headers. <code>.body(text)</code> and <code>.header(name, value)</code> set fields.</td></tr><tr><td><code>Request { method, uri, body, headers }</code></td><td>Public fields; <code>headers</code> is a <code>HashMap&lt;String, String&gt;</code>.</td></tr><tr><td><code>Response::new(status, body)</code></td><td>Create a response with no headers. <code>.header(name, value)</code> sets a header.</td></tr><tr><td><code>Response { status, body, headers }</code></td><td>Public response fields.</td></tr><tr><td><code>Cassette::new(name)</code></td><td>Create an empty named cassette. <code>len()</code> and <code>is_empty()</code> inspect interactions.</td></tr><tr><td><code>Cassette { name, interactions }</code></td><td>Public cassette fields; <code>Interaction { request, response }</code> stores one pair.</td></tr><tr><td><code>Matcher</code></td><td><code>Method</code>, <code>Uri</code>, <code>Body</code> or <code>Headers</code>.</td></tr><tr><td><code>RecordMode</code></td><td><code>Once</code>, <code>NewEpisodes</code>, <code>None</code> or <code>All</code>.</td></tr><tr><td><code>matches(left, right, matchers)</code></td><td>Free matcher function. An empty matcher slice matches every request.</td></tr><tr><td><code>Recorder::new(cassette, mode, matchers)</code></td><td>Create a recorder. An empty matcher list defaults to <code>Method</code> and <code>Uri</code>.</td></tr><tr><td><code>Recorder::filter_header(name)</code></td><td>Redact a header case-insensitively in existing and future stored interactions. Returns the builder.</td></tr><tr><td><code>Recorder::cassette()</code></td><td>Borrow the stored cassette.</td></tr><tr><td><code>Recorder::remaining()</code></td><td>Count stored interactions not yet replayed.</td></tr><tr><td><code>Recorder::play(request)</code></td><td>Replay the first unused matching interaction and mark it used.</td></tr><tr><td><code>Recorder::record(request, response)</code></td><td>Store one interaction under the current record mode.</td></tr><tr><td><code>VcrError</code></td><td><code>NoMatch { method, uri }</code>, <code>Exhausted</code>, <code>RecordingDisabled</code> or <code>AlreadyRecorded</code>.</td></tr></tbody></table></div>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li><code>play</code> returns the response of the first unused matching interaction and marks it used. If all matches are used it returns <code>Exhausted</code>; with no match it returns <code>NoMatch</code>.</li><li>An empty matcher list defaults to <code>Method</code> and <code>Uri</code>. <code>Method</code> comparison ignores case; <code>Headers</code> compares the full header map.</li><li><code>Once</code> records only when the cassette is empty; <code>None</code> never records; <code>NewEpisodes</code> appends; <code>All</code> clears earlier interactions before each new record.</li><li><code>filter_header(name)</code> removes that header (case-insensitive) from stored requests and responses and from incoming request headers during matching.</li></ul>
+<ul><li><code>Method</code> comparison ignores ASCII case. <code>Uri</code> compares exactly. <code>Body</code> compares <code>Option&lt;String&gt;</code> values exactly, so <code>None</code> and <code>Some("")</code> differ. <code>Headers</code> compares complete header maps exactly, including header-name case.</li><li><code>Recorder::new</code> replaces an empty matcher vector with <code>[Matcher::Method, Matcher::Uri]</code>. The free <code>matches</code> function does not apply that default: an empty slice matches everything.</li><li><code>play</code> returns the response of the first unused matching interaction and marks it used. It returns clone values, so the stored cassette is unchanged except for the used flag.</li><li>If at least one matching interaction exists but all matching interactions are used, <code>play</code> returns <code>Exhausted</code>. If no stored interaction matches, it returns <code>NoMatch</code> with the incoming method and URI.</li><li><code>remaining</code> counts all stored interactions that have not been replayed, across every request.</li><li><code>RecordMode::Once</code> records only when the cassette starts empty and no recording happened in this recorder. <code>None</code> never records. <code>NewEpisodes</code> appends every recording. <code>All</code> clears earlier interactions, resets used flags, and stores only the new interaction.</li><li><code>filter_header(name)</code> removes matching headers case-insensitively from stored requests and responses, including interactions already present in the cassette when the recorder is built. Incoming request headers with that name are removed before matching. Duplicate filter names are ignored.</li><li>Recording applies header filters before storing the interaction. Calling <code>.header(name, value)</code> twice for the same name keeps the last value.</li><li>Default matchers let a request replay when only the body, headers or HTTP method case differs. Add <code>Body</code> or <code>Headers</code> to the matcher list to compare those fields.</li></ul>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<ul><li><code>VcrError::NoMatch { method, uri }</code> displays as <code>no interaction matches &lt;method&gt; &lt;uri&gt;</code>.</li><li><code>Exhausted</code> displays as <code>all matching interactions are used</code>.</li><li><code>RecordingDisabled</code> displays as <code>recording is disabled</code>.</li><li><code>AlreadyRecorded</code> displays as <code>cassette already has an interaction</code>.</li><li>Errors implement <code>Display</code> and <code>std::error::Error</code>. Failed <code>play</code> calls do not mark anything used; failed <code>record</code> calls leave the cassette unchanged.</li><li>A fresh recorder with an empty cassette has <code>remaining() == 0</code> and returns <code>NoMatch</code> for every request.</li><li>Recording in <code>All</code> mode discards existing interactions only after the mode check passes. <code>All</code> always permits a new recording.</li><li><code>Recorder::new</code> with a preloaded cassette marks all stored interactions as unused and sets <code>recorded_any</code> true, so <code>Once</code> permits replay but rejects new recordings.</li></ul>
+<h2 id="detailed-examples">Detailed examples</h2>
+<p>Record two interactions and replay each once:</p>
+<pre><code>use vcr::{Cassette, Matcher, RecordMode, Recorder, Request, Response, VcrError};
+
+let request = Request::new("GET", "https://example.test/posts");
+let mut recorder = Recorder::new(
+    Cassette::new("posts"),
+    RecordMode::NewEpisodes,
+    vec![Matcher::Method, Matcher::Uri],
+);
+recorder.record(&amp;request, &amp;Response::new(200, "one")).unwrap();
+recorder.record(&amp;request, &amp;Response::new(200, "two")).unwrap();
+assert_eq!(recorder.remaining(), 2);
+assert_eq!(recorder.play(&amp;request).unwrap().body, "one");
+assert_eq!(recorder.play(&amp;request).unwrap().body, "two");
+assert_eq!(recorder.play(&amp;request), Err(VcrError::Exhausted));</code></pre>
+<p>Redact credentials from existing and new interactions:</p>
+<pre><code>use vcr::{Cassette, Matcher, RecordMode, Recorder, Request, Response};
+
+let mut recorder = Recorder::new(
+    Cassette::new("api"),
+    RecordMode::NewEpisodes,
+    vec![Matcher::Method, Matcher::Uri, Matcher::Headers],
+)
+.filter_header("authorization");
+let request = Request::new("GET", "https://example.test/me")
+    .header("Authorization", "Bearer secret")
+    .header("Accept", "application/json");
+recorder
+    .record(&amp;request, &amp;Response::new(200, "{}").header("Set-Cookie", "sid=1"))
+    .unwrap();
+assert!(!recorder.cassette().interactions[0].request.headers.contains_key("Authorization"));
+let other_token = Request::new("GET", "https://example.test/me")
+    .header("authorization", "Bearer another")
+    .header("Accept", "application/json");
+assert_eq!(recorder.play(&amp;other_token).unwrap().body, "{}");</code></pre>
+<p>Use body and header matchers:</p>
+<pre><code>use vcr::{matches, Matcher, Request};
+
+let left = Request::new("POST", "https://example.test/posts")
+    .body("{\"a\":1}")
+    .header("Accept", "application/json");
+let right = Request::new("post", "https://example.test/posts")
+    .body("{\"a\":1}")
+    .header("Accept", "application/json");
+assert!(matches(&amp;left, &amp;right, &amp;[Matcher::Method, Matcher::Uri, Matcher::Body, Matcher::Headers]));</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No HTTP transport, YAML/JSON cassette files, hooks, ignore_hosts, allow_playback_repeats or request-body URI matching.</li><li>In-memory only. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>No HTTP transport, YAML/JSON cassette files, hooks, <code>ignore_hosts</code>, <code>allow_playback_repeats</code> or request-body URI matching.</li><li>In-memory only. Serializing a cassette or loading it from disk is the caller's responsibility.</li><li>Header maps compare exact key case for <code>Matcher::Headers</code>, while header filtering is case-insensitive.</li><li>No automatic VCR request recording wrapper. Call <code>record</code> and <code>play</code> from your own transport adapter.</li><li>There is no async API and no retry or timeout behavior.</li></ul>
 <h2 id="tests">Tests</h2>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings

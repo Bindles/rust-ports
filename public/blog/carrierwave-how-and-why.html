@@ -30,7 +30,7 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 4 min read · Rails gem port</p>
     <h1>carrierwave: how it works, and why</h1>
     <p class="sub">File uploader core shaped like the carrierwave gem: filename sanitizing, store paths, URLs, versions and a Storage trait.</p>
 <p>File uploader core for Rust, shaped like the <code>carrierwave</code> gem: filename sanitizing, store directories, paths, URLs, named versions and a <code>Storage</code> trait.</p>
@@ -48,9 +48,54 @@ assert_eq!(stored.filename, "My_Photo.PNG");
 assert_eq!(stored.url, "/uploads/avatars/My_Photo.PNG");
 assert_eq!(storage.retrieve("avatars/My_Photo.PNG"), Some(&amp;[1, 2, 3][..]));</code></pre>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Filenames keep ASCII letters, digits, <code>.</code>, <code>_</code> and <code>-</code>; other characters become <code>_</code>.</li><li>Names with <code>/</code>, <code>\</code>, <code>..</code>, <code>.</code> or empty names are rejected with <code>InvalidFilename</code> or <code>EmptyFilename</code>.</li><li>Empty files are rejected with <code>EmptyFile</code>. Versions add <code>_&lt;version&gt;</code> before the extension.</li><li><code>MemoryStorage</code> serves files at <code>/uploads/&lt;path&gt;</code>.</li></ul>
+<ul><li><code>sanitize_filename</code> rejects an empty string with <code>EmptyFilename</code>. It rejects <code>.</code> and any name containing <code>/</code>, <code>\</code> or the substring <code>..</code> with <code>InvalidFilename</code>; this includes names such as <code>photo..png</code>.</li><li>Every other character outside ASCII letters, digits, <code>.</code>, <code>_</code> and <code>-</code> becomes <code>_</code>. This applies to spaces, punctuation and non-ASCII characters, so <code>résumé.pdf</code> becomes <code>r_sum_.pdf</code> and hidden files such as <code>.gitignore</code> remain valid.</li><li>Sanitization is deterministic and does not trim trailing dots or spaces because those characters are already mapped to <code>_</code>.</li><li><code>Uploader::new</code> accepts any directory string. <code>path</code> trims leading and trailing <code>/</code> from <code>store_dir</code>. An empty directory, <code>/</code> or <code>///</code> produces just the filename; <code>/avatars/</code> and <code>avatars//</code> both produce <code>avatars/&lt;filename&gt;</code>. The caller must supply a safe directory if it comes from untrusted input.</li><li><code>store</code> checks for an empty byte vector first (<code>EmptyFile</code>), then sanitizes the filename, then stores the bytes. Storing the same path again overwrites the previous bytes.</li><li><code>store_version</code> checks the file bytes first (<code>EmptyFile</code>), then checks the version name, then sanitizes the original filename. A version is rejected with <code>InvalidFilename</code> when it is blank, equals <code>.</code>, contains <code>/</code>, <code>\</code>, <code>..</code> or a control character.</li><li>A version name is inserted before the final extension: <code>photo.png</code> plus <code>thumb</code> becomes <code>photo_thumb.png</code>, and <code>archive.tar.gz</code> becomes <code>archive.tar_thumb.gz</code>. Names without an extension, or with an empty stem such as <code>.profile</code>, append <code>_&lt;version&gt;</code> instead (<code>avatar_small</code>, <code>.profile_thumb</code>).</li><li><code>store</code> and <code>store_version</code> return <code>StoredFile</code> with the final filename, relative path, backend URL and optional transform. The transform is metadata only; bytes are stored unchanged.</li><li><code>retrieve</code>, <code>remove</code> and <code>url</code> sanitize the supplied original name with the same rules as <code>store</code>. A lookup works with both the original name and the safe stored name, and unsafe names return the same errors as storing.</li><li><code>MemoryStorage</code> serves files at <code>/uploads/&lt;path&gt;</code> and implements overwrite, retrieve and delete semantics on a <code>HashMap</code>.</li></ul>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<p><code>UploaderError</code> implements <code>Display</code> and <code>std::error::Error</code>:</p>
+<div class="table-wrap"><table><thead><tr><th>Variant</th><th>Message</th><th>When it occurs</th></tr></thead><tbody><tr><td><code>EmptyFilename</code></td><td><code>filename is empty</code></td><td>The filename is an empty string.</td></tr><tr><td><code>InvalidFilename</code></td><td><code>filename is not safe</code></td><td>The filename is <code>.</code>, contains <code>/</code>, <code>\</code> or <code>..</code>; or a version is blank, <code>.</code>, has a path separator, <code>..</code> or a control character.</td></tr><tr><td><code>EmptyFile</code></td><td><code>file has no bytes</code></td><td><code>store</code> or <code>store_version</code> receives <code>data</code> with length 0.</td></tr></tbody></table></div>
+<p>Validation runs before anything is written, so a failed store leaves storage unchanged. An uploader with a slash-only store directory stores at the root of the backend. Removing or retrieving an absent file is not an error: <code>retrieve</code> returns <code>Ok(None)</code> and <code>remove</code> returns <code>Ok(false)</code>.</p>
+<h2 id="examples">Examples</h2>
+<p>Store versions with transforms:</p>
+<pre><code>use carrierwave::{MemoryStorage, Transform, UploadedFile, Uploader};
+
+let uploader = Uploader::new("images");
+let mut storage = MemoryStorage::default();
+let file = UploadedFile::new("photo.png", vec![7, 8]);
+let thumb = uploader
+    .store_version(&amp;mut storage, &amp;file, "thumb", Transform::Resize(100, 100))
+    .unwrap();
+assert_eq!(thumb.filename, "photo_thumb.png");
+assert_eq!(thumb.path, "images/photo_thumb.png");
+assert_eq!(thumb.transform, Some(Transform::Resize(100, 100)));
+
+let original = uploader.store(&amp;mut storage, &amp;file).unwrap();
+assert_eq!(original.path, "images/photo.png");
+assert_eq!(uploader.retrieve(&amp;storage, "photo.png").unwrap(), Some(&amp;[7, 8][..]));
+assert!(uploader.remove(&amp;mut storage, "photo.png").unwrap());
+assert!(!uploader.remove(&amp;mut storage, "photo.png").unwrap());</code></pre>
+<p>Reject unsafe input:</p>
+<pre><code>use carrierwave::{UploadedFile, Uploader, UploaderError};
+
+assert_eq!(
+    Uploader::sanitize_filename("../secret"),
+    Err(UploaderError::InvalidFilename)
+);
+assert_eq!(
+    Uploader::new("files").path("a.txt"),
+    "files/a.txt"
+);
+assert_eq!(
+    Uploader::new("/").path("a.txt"),
+    "a.txt"
+);
+assert_eq!(
+    Uploader::new("files").store(
+        &amp;mut carrierwave::MemoryStorage::default(),
+        &amp;UploadedFile::new("a.txt", Vec::new())
+    ),
+    Err(UploaderError::EmptyFile)
+);</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No image processing: transforms are metadata only and bytes are stored unchanged.</li><li>No background processing, ORM mounting, fog/S3 adapters or content-type sniffing. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>No image processing: <code>Transform</code> is metadata and bytes are stored unchanged.</li><li>No background processing, ORM mounting, fog/S3 adapters, content-type sniffing, image dimensions or remote storage.</li><li>No configurable filename rules or per-version uploaders.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
 <p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/carrierwave">carrierwave guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/carrierwave">source on GitHub</a>, or the <a href="https://github.com/Bindles/carrierwave/archive/refs/heads/main.tar.gz">source archive</a>.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/carrierwave">Read the carrierwave guide</a> · <a href="https://github.com/Bindles/carrierwave">Source on GitHub</a></p>

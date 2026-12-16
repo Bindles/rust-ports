@@ -30,7 +30,7 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 3 min read · Rails gem port</p>
     <h1>lograge: how it works, and why</h1>
     <p class="sub">Single-line request logs shaped like the lograge gem: base fields, parameter filtering, custom fields and level mapping.</p>
 <p>Single-line request logging for Rust, shaped like the <code>lograge</code> gem: base fields in fixed order, param filtering, custom fields, quoting and status-based levels.</p>
@@ -47,9 +47,45 @@ let output = Lograge::new().filter_param("password").format(&amp;request);
 assert_eq!(output.level, LogLevel::Info);
 assert!(output.line.contains("method=GET path=/posts status=200"));</code></pre>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Base fields appear in this order: <code>method</code>, <code>path</code>, <code>status</code>, <code>duration_ms</code>, optional <code>remote_ip</code>, optional <code>request_id</code>, then <code>params</code> when any exist.</li><li>Filtered params print as <code>[FILTERED]</code>; params are joined as <code>key=value</code> pairs and kept in input order.</li><li>Values with spaces, quotes, <code>=</code>, backslashes or no characters are wrapped in double quotes; quotes, backslashes and newlines are escaped.</li><li>Custom fields come after base fields. <code>include_base(false)</code> prints only custom fields.</li></ul>
+<ul><li>Base fields appear in this fixed order: <code>method</code>, <code>path</code>, <code>status</code>, <code>duration_ms</code>, optional <code>remote_ip</code>, optional <code>request_id</code>, then <code>params</code> when at least one param exists.</li><li>Custom fields are appended in call order after the base fields and may repeat a key. With <code>include_base(false)</code>, only custom fields appear. The level is still chosen from the request status.</li><li>Params are joined in input order as <code>key=value</code> pairs separated by spaces, then the whole params value is quoted and escaped if needed. Duplicate param keys are preserved.</li><li><code>filter_param</code> compares param keys exactly and is case-sensitive. Filtered values become <code>[FILTERED]</code>. Filters apply only to request parameters, not to the path, method, custom fields or other fields.</li><li>A value is wrapped in double quotes when it is empty, contains whitespace or a control character, or contains <code>"</code>, <code>=</code> or <code>\</code>. Inside quotes, <code>"</code> becomes <code>\"</code>, <code>\</code> becomes <code>\\</code>, newline becomes <code>\n</code>, carriage return becomes <code>\r</code>, tab becomes <code>\t</code>, and any other control character becomes <code>\uXXXX</code> with four lowercase hex digits.</li><li>Other characters, including single quotes and non-ASCII text, are passed through unchanged.</li><li>Formatting does not mutate the request, and formatting the same request with the same formatter is deterministic.</li></ul>
+<h2 id="examples">Examples</h2>
+<p>Base fields, optional fields and params:</p>
+<pre><code>use lograge::{LogLevel, Lograge, RequestLog};
+
+let request = RequestLog::new("GET", "/posts", 200, 12)
+    .remote_ip("1.2.3.4")
+    .request_id("req-1")
+    .param("page", "2")
+    .param("tag", "rust");
+let output = Lograge::new().format(&amp;request);
+assert_eq!(output.level, LogLevel::Info);
+assert_eq!(
+    output.line,
+    "method=GET path=/posts status=200 duration_ms=12 remote_ip=1.2.3.4 request_id=req-1 params=\"page=2 tag=rust\""
+);</code></pre>
+<p>Filtering and custom fields:</p>
+<pre><code>use lograge::{LogLevel, Lograge, RequestLog};
+
+let request = RequestLog::new("POST", "/login", 422, 5)
+    .param("email", "ada@example.test")
+    .param("password", "secret");
+let output = Lograge::new()
+    .filter_param("password")
+    .custom_field("app", "web")
+    .format(&amp;request);
+assert_eq!(output.level, LogLevel::Warn);
+assert!(output.line.ends_with("params=\"email=ada@example.test password=[FILTERED]\" app=web"));
+assert!(!output.line.contains("secret"));
+
+let minimal = Lograge::new()
+    .include_base(false)
+    .custom_field("event", "job.finished")
+    .format(&amp;request);
+assert_eq!(minimal.line, "event=job.finished");</code></pre>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<ul><li>Formatting never returns an error and never panics; every request produces a <code>LogLine</code>.</li><li>Status codes outside 400–599, including 1xx, 2xx and 3xx, map to <code>Info</code>. Values 400–499 map to <code>Warn</code> and 500–599 map to <code>Error</code>.</li><li>An empty formatter with <code>include_base(false)</code> and no custom fields produces an empty line.</li><li>Optional <code>remote_ip</code> and <code>request_id</code> fields are omitted when <code>None</code>; setting them with an empty string keeps the field and quotes the empty value.</li><li>Empty param values produce pairs such as <code>empty=</code> inside the quoted params value.</li><li>Control characters in paths, params or custom fields are escaped so the output stays on one physical line.</li></ul>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No logger backend, Rails middleware, controller params or JSON formatter trait. The caller writes the line.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>There is no logger backend, Rails middleware, controller parameter collection or JSON log formatter trait. The caller writes <code>LogLine.line</code> to the chosen logger.</li><li>Field names and values are plain strings, with no schema enforcement.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
 <p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/lograge">lograge guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/lograge">source on GitHub</a>, or the <a href="https://github.com/Bindles/lograge/archive/refs/heads/main.tar.gz">source archive</a>.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/lograge">Read the lograge guide</a> · <a href="https://github.com/Bindles/lograge">Source on GitHub</a></p>

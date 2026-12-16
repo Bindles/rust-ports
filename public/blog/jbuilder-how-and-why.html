@@ -30,7 +30,7 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 3 min read · Rails gem port</p>
     <h1>jbuilder: how it works, and why</h1>
     <p class="sub">JSON template builder DSL shaped like the jbuilder gem, with an in-memory JSON value and escaping.</p>
 <p>JSON object builder for Rust, shaped like the <code>jbuilder</code> gem: set keys, nest objects, build arrays and render compact JSON with correct escaping.</p>
@@ -47,9 +47,44 @@ let json = Jbuilder::new()
     .render();
 assert_eq!(json, r#"{"id":7,"name":"Ada","tags":["rust"]}"#);</code></pre>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Object keys keep insertion order. Setting an existing key replaces its value in place.</li><li>Strings escape quotes, backslashes, newlines, carriage returns, tabs and other control characters as <code>\u00xx</code>.</li><li>Numbers are signed 64-bit integers only; floats are not supported.</li></ul>
+<ul><li>Object keys keep insertion order. Calling a setter again for an existing key replaces its value at the original position; the key does not move to the end.</li><li><code>render</code> and <code>Value::to_json</code> emit compact JSON with no spaces or newlines. Arrays and objects use commas between entries only.</li><li><code>Jbuilder::render</code> borrows the builder and writes directly from the stored pairs, so it makes no clone of the values. Calling it more than once gives the same text. <code>build</code> consumes the builder and moves the pairs into <code>Value::Object</code>.</li><li>Strings and object keys are escaped per RFC 8259. Quotes, backslashes, newlines, carriage returns and tabs use the short escapes <code>\"</code>, <code>\\</code>, <code>\n</code>, <code>\r</code> and <code>\t</code>. Other control characters below <code>U+0020</code> use lowercase <code>\u00xx</code> escapes.</li><li>Forward slashes are not escaped. Non-ASCII characters, including accented letters and emoji, are written as UTF-8 without ASCII escaping.</li><li>Only signed 64-bit integers are supported. The full range from <code>i64::MIN</code> to <code>i64::MAX</code> renders without loss. There is no floating-point variant.</li><li>A <code>Value::Object</code> built directly can hold duplicate keys. <code>to_json</code> keeps every pair in stored order, while <code>Value::get</code> returns the first matching pair. The <code>Jbuilder</code> setters never create duplicate keys.</li><li><code>Value::get</code> reads one level only. For a nested object, call <code>get</code> on the child value as well.</li></ul>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<p>This crate has no error type and no fallible public methods; it only builds and writes values the caller supplies. It cannot panic on user input and contains no <code>unsafe</code> code.</p>
+<ul><li>An empty builder renders as <code>{}</code>.</li><li>Empty arrays render as <code>[]</code>, empty objects as <code>{}</code> and empty strings as <code>""</code>.</li><li>A missing key returns <code>None</code>. Calling <code>get</code> on <code>Null</code>, <code>Bool</code>, <code>Int</code>, <code>Str</code> or <code>Array</code> also returns <code>None</code>.</li><li><code>Value::Array</code> and <code>Value::Object</code> can be nested to any depth the caller builds.</li><li><code>Value</code> and <code>Jbuilder</code> implement <code>Clone</code> and <code>PartialEq</code>, so builders can be compared or copied before rendering.</li></ul>
+<h2 id="examples">Examples</h2>
+<p>Build a post with an author object and a typed array:</p>
+<pre><code>use jbuilder::{Jbuilder, Value};
+
+let author = Jbuilder::new().int("id", 2).str("name", "Grace");
+let json = Jbuilder::new()
+    .int("id", 1)
+    .str("title", "Ports")
+    .bool("published", true)
+    .null("deleted_at")
+    .object("author", author)
+    .array(
+        "tags",
+        vec![Value::Str("rust".to_string()), Value::Int(4)],
+    )
+    .render();
+assert_eq!(
+    json,
+    r#"{"id":1,"title":"Ports","published":true,"deleted_at":null,"author":{"id":2,"name":"Grace"},"tags":["rust",4]}"#
+);</code></pre>
+<p>Update a key in place and inspect a built tree:</p>
+<pre><code>use jbuilder::{Jbuilder, Value};
+
+let mut builder = Jbuilder::new();
+builder.set("status", Value::Str("draft".to_string()));
+builder.set("id", Value::Int(9));
+builder.set("status", Value::Str("published".to_string()));
+assert_eq!(builder.render(), r#"{"status":"published","id":9}"#);
+
+let value = builder.build();
+assert_eq!(value.get("id"), Some(&amp;Value::Int(9)));
+assert_eq!(value.get("status"), Some(&amp;Value::Str("published".to_string())));</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No partial templates, Rails helpers or <code>render</code> callbacks. Build the tree and call <code>render</code>.</li><li>No pretty printing or parsing; this crate writes JSON only. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>No partial templates, Rails helpers, blocks or <code>render</code> callbacks. Build a tree and call <code>render</code>.</li><li>No pretty printing, parsing, number floats, serialization of Rust structs or <code>serde</code> integration.</li><li>The crate writes JSON only and has zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
 <p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/jbuilder">jbuilder guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/jbuilder-rs">source on GitHub</a>, or the <a href="https://github.com/Bindles/jbuilder-rs/archive/refs/heads/main.tar.gz">source archive</a>.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/jbuilder">Read the jbuilder guide</a> · <a href="https://github.com/Bindles/jbuilder-rs">Source on GitHub</a></p>

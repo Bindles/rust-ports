@@ -40,15 +40,15 @@
       <a href="https://github.com/Bindles/counter-cache/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
-    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
-<p>Counter caches for Rust, shaped like <code>counter_culture</code>: named counter columns, optional conditions on child attributes, increment/decrement, delta apply, rebuilds and underflow errors.</p>
+    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#errors-and-edge-cases">Errors and edge cases</a> · <a href="#detailed-examples">Detailed examples</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+<p>Counter caches for Rust, shaped like <code>counter_culture</code>: named counter columns, optional conditions on child attributes, increment and decrement, delta apply, atomic rebuilds and checked underflow errors.</p>
 <p><strong>Ports:</strong> the <code>counter_culture</code> gem.</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
 <h2 id="install">Install</h2>
 <p>Not on crates.io yet. Use a git dependency:</p>
 <pre><code>[dependencies]
 counter-cache = { git = "https://github.com/Bindles/counter-cache" }</code></pre>
-<p>Zero dependencies.</p>
+<p>The crate has zero runtime dependencies and supports Rust 1.85 or newer.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use counter_cache::{CounterCache, CounterConfig};
 
@@ -60,11 +60,42 @@ assert_eq!(cache.count("comments_count", 10), 2);
 cache.decrement("comments_count", 10).unwrap();
 assert_eq!(cache.count("comments_count", 10), 1);</code></pre>
 <h2 id="api">API</h2>
-<ul><li><code>CounterConfig::new(column)</code> and <code>.condition(attribute, value)</code>.</li><li><code>Record::new(id, parent_id)</code> with <code>.attr(key, value)</code> and <code>attr_value(key)</code>.</li><li><code>CounterCache::new</code>, <code>add_config</code>, <code>increment</code>, <code>decrement</code>, <code>count</code>, <code>rebuild</code> and <code>apply</code>.</li><li><code>CounterError</code>: <code>UnknownColumn</code>, <code>MissingParent</code>, <code>Underflow</code>.</li></ul>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Purpose</th></tr></thead><tbody><tr><td><code>CounterConfig::new(column)</code></td><td>Create a config for one counter column without a condition.</td></tr><tr><td><code>CounterConfig::condition(attribute, value)</code></td><td>Count only children whose first <code>attribute</code> value equals <code>value</code>.</td></tr><tr><td><code>CounterConfig { column, condition }</code></td><td>Public fields for the column name and optional <code>(attribute, value)</code> condition.</td></tr><tr><td><code>Record::new(id, parent_id)</code></td><td>Create a child record linked to a parent with no attributes.</td></tr><tr><td><code>Record::attr(key, value)</code></td><td>Append an attribute used by conditions; the builder returns the record.</td></tr><tr><td><code>Record::attr_value(key)</code></td><td>Read the first value for <code>key</code>, or <code>None</code> when absent.</td></tr><tr><td><code>Record { id, parent_id, attrs }</code></td><td>Public fields for the child id, optional parent id and attribute pairs.</td></tr><tr><td><code>CounterCache::new()</code></td><td>Create an empty cache with no configs and no counts.</td></tr><tr><td><code>CounterCache::add_config(config)</code></td><td>Register a config, replacing any earlier config for the same column.</td></tr><tr><td><code>CounterCache::increment(column, parent_id)</code></td><td>Increment one count and return the new value.</td></tr><tr><td><code>CounterCache::decrement(column, parent_id)</code></td><td>Decrement one count and return the new value; zero returns <code>Underflow</code>.</td></tr><tr><td><code>CounterCache::count(column, parent_id)</code></td><td>Read a count; a missing key reads as <code>0</code>.</td></tr><tr><td><code>CounterCache::apply(record, added)</code></td><td>Add or remove one child across every matching column, atomically.</td></tr><tr><td><code>CounterCache::rebuild(column, records)</code></td><td>Recompute one column from an iterator of records, atomically.</td></tr><tr><td><code>CounterError</code></td><td><code>UnknownColumn(String)</code>, <code>MissingParent</code> or <code>Underflow</code>; implements <code>Display</code> and <code>Error</code>.</td></tr></tbody></table></div>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Counts are stored per <code>(column, parent_id)</code>; a missing key reads as 0. Decrement at 0 returns <code>Underflow</code> and keeps 0.</li><li><code>apply(record, added)</code> changes every matching config and returns the changed column names. A record with no parent id returns <code>MissingParent</code>; no matching config returns <code>UnknownColumn</code>.</li><li><code>rebuild(column, records)</code> counts matching records, replaces old counts for that column and returns how many records matched. It is atomic: a missing parent leaves the previous counts intact.</li><li>A condition compares an exact child attribute value.</li></ul>
+<ul><li>Counts are stored per <code>(column, parent_id)</code>. Different parents and different columns never share a counter. A missing key returns <code>0</code>.</li><li>Each counter column has one active config. Calling <code>add_config</code> again for an existing column replaces its condition in place, so one child can never increment the same column twice.</li><li><code>increment</code> and <code>decrement</code> require a configured column. An unknown column returns <code>UnknownColumn(column)</code> before any count changes.</li><li><code>decrement</code> on a zero or missing count returns <code>Underflow</code> and leaves the count at zero. It never stores a negative value.</li><li><code>apply(record, true)</code> increments every config that matches the record and returns the changed column names in config order. <code>apply(record, false)</code> decrements them.</li><li><code>apply</code> validates the whole update first. When removing a child would underflow any matching column, it returns <code>Underflow</code> and leaves every counter unchanged.</li><li><code>apply</code> checks the parent id before matching configs. A record with <code>parent_id: None</code> returns <code>MissingParent</code>. A record that matches no config returns <code>UnknownColumn("no counter config matches the record")</code>.</li><li><code>rebuild</code> counts all matching records, then replaces the counts for that column in one step. A missing parent on a matching record returns <code>MissingParent</code> and keeps all previous counts for every column. Records that do not match a conditional config are ignored even when they have no parent.</li><li><code>rebuild</code> with an empty or non-matching record set clears old counts for that column and returns <code>0</code>.</li><li>Conditions compare the first attribute value for the named key with exact string equality. Repeated attribute keys keep the first value, and there is no trimming or case folding.</li><li><code>Record::new</code> sets <code>parent_id</code> to <code>Some(parent_id)</code>. Build an orphan directly with <code>Record { id, parent_id: None, attrs: Vec::new() }</code>.</li></ul>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<ul><li><code>CounterError::UnknownColumn("likes")</code> displays as <code>no counter config for: likes</code>.</li><li><code>CounterError::MissingParent</code> displays as <code>record has no parent id</code>.</li><li><code>CounterError::Underflow</code> displays as <code>counter cannot go below zero</code>.</li><li>Failed <code>increment</code>, <code>decrement</code>, <code>apply</code> and <code>rebuild</code> calls leave the cache unchanged.</li><li>Counts fit in <code>i64</code>. The API only increments by one per call, so normal use cannot overflow in practice.</li></ul>
+<h2 id="detailed-examples">Detailed examples</h2>
+<p>Conditional counters for an approved-comments column:</p>
+<pre><code>use counter_cache::{CounterCache, CounterConfig, Record};
+
+let mut cache = CounterCache::new();
+cache.add_config(CounterConfig::new("comments_count"));
+cache.add_config(CounterConfig::new("approved_comments_count").condition("status", "approved"));
+let approved = Record::new(1, 5).attr("status", "approved");
+let pending = Record::new(2, 5).attr("status", "pending");
+assert_eq!(
+    cache.apply(&amp;approved, true).unwrap(),
+    vec!["comments_count", "approved_comments_count"]
+);
+assert_eq!(cache.apply(&amp;pending, true).unwrap(), vec!["comments_count"]);
+assert_eq!(cache.count("comments_count", 5), 2);
+assert_eq!(cache.count("approved_comments_count", 5), 1);</code></pre>
+<p>Rebuild one column from source-of-truth records:</p>
+<pre><code>use counter_cache::{CounterCache, CounterConfig, Record};
+
+let mut cache = CounterCache::new();
+cache.add_config(CounterConfig::new("comments_count"));
+let records = [
+    Record::new(1, 10),
+    Record::new(2, 10),
+    Record::new(3, 11),
+];
+assert_eq!(cache.rebuild("comments_count", records.iter()).unwrap(), 3);
+assert_eq!(cache.count("comments_count", 10), 2);
+assert_eq!(cache.count("comments_count", 11), 1);</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>In-memory counters only; no ActiveRecord callbacks, SQL, transactions, polymorphic parents or delta column updates.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>In-memory counters only. There are no ActiveRecord callbacks, SQL statements, transactions, polymorphic parents or delta column updates.</li><li>The cache does not enforce uniqueness of child ids. Calling <code>apply</code> twice with the same record and <code>added = true</code> counts it twice.</li><li>No async runtime or thread synchronization is provided. Wrap the cache in your own lock for shared access.</li><li>Rebuild is atomic within one call, but concurrent readers need external synchronization.</li></ul>
 <h2 id="tests">Tests</h2>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings

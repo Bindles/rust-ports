@@ -30,7 +30,7 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 5 min read · Rails gem port</p>
     <h1>doorkeeper: how it works, and why</h1>
     <p class="sub">OAuth 2 provider core shaped like the doorkeeper gem: clients, scopes, codes, tokens, refresh and revocation.</p>
 <p>OAuth 2 provider core for Rust, shaped like the <code>doorkeeper</code> gem: clients, scopes, authorization codes, bearer tokens, refresh tokens, revocation and plain PKCE checks.</p>
@@ -50,9 +50,48 @@ let tokens = server
 assert_eq!(tokens.token_type, "Bearer");
 assert_eq!(server.introspect(&amp;tokens.access_token, 101).unwrap().client_id, "app");</code></pre>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Redirect URIs must exactly match a registered URI. Requested scopes must be a subset of the client scopes.</li><li>Authorization codes record the redirect URI and optional PKCE challenge; reuse returns <code>InvalidGrant</code>.</li><li>The only PKCE method is <code>plain</code>: <code>code_verifier</code> must equal the stored challenge. S256 is not implemented.</li><li>Refresh rotates the pair and revokes the old access token. Revoking an unknown token returns <code>false</code>.</li></ul>
+<ul><li>Client registration rejects a blank id, an empty redirect URI list, an empty scope list, any blank redirect URI or scope entry, and a duplicate id, all with <code>InvalidClient</code>. An empty secret creates a public client. Redirect URIs and scopes compare exactly as strings.</li><li><code>authorize</code> requires a known client, an exact redirect URI match, a non-empty scope list where every scope is allowed by the client, a non-blank resource owner id and a non-blank PKCE challenge when one is supplied. A blank owner or challenge returns <code>InvalidGrant</code>. Failed validation does not consume the code counter. Codes live for 600 time units; time uses saturating addition so very large <code>now</code> values do not overflow.</li><li><code>exchange_code</code> authenticates the client (wrong secret or unknown client returns <code>InvalidClient</code>) before reading the code. Unknown codes, reused codes, a code issued to another client, or a redirect URI that differs from the one recorded at authorization return <code>InvalidGrant</code>. A code at or past <code>expires_at</code> returns <code>Expired</code>. When authorization recorded a challenge, <code>code_verifier</code> must be <code>Some</code> with the exact same string; without a recorded challenge the verifier is ignored. The code is marked used only after every check passes.</li><li>The PKCE method is plain only: the verifier equals the stored challenge. S256 is not implemented.</li><li><code>client_credentials</code> requires a confidential client with the right secret. Passing an empty scope list grants all client scopes; a non-empty list must be a subset of them and is kept in request order. A public client returns <code>UnauthorizedClient</code>.</li><li><code>refresh</code> requires client credentials that match the client that owns the token. An unknown client or wrong secret returns <code>InvalidClient</code>; a refresh token from another client returns <code>InvalidRefreshToken</code>. A rotated or revoked record returns <code>Revoked</code>. The refresh record uses the same lifetime as the access token issued with it, so a refresh at or after <code>expires_at</code> returns <code>Expired</code>. A successful refresh revokes the old access token and preserves owner and scopes.</li><li>Access tokens live for 3,600 time units with saturating expiry arithmetic. <code>introspect</code> checks revocation before expiry, so a revoked token returns <code>Revoked</code> even after its expiry time.</li><li>Tokens and codes are predictable counters (<code>code-1</code>, <code>tok-2</code>, <code>ref-2</code> share one counter) for tests and local use, not cryptographically random secrets.</li></ul>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<p><code>OAuthError</code> implements <code>Display</code> and <code>std::error::Error</code>:</p>
+<div class="table-wrap"><table><thead><tr><th>Variant</th><th>Message</th><th>When it occurs</th></tr></thead><tbody><tr><td><code>InvalidClient</code></td><td><code>invalid client</code></td><td>Missing or duplicate registration id, blank client fields, wrong secret, unknown client.</td></tr><tr><td><code>UnauthorizedClient</code></td><td><code>client is not allowed this grant</code></td><td>A public client calls <code>client_credentials</code>.</td></tr><tr><td><code>InvalidRedirectUri</code></td><td><code>redirect uri is not registered</code></td><td>Authorization redirect URI is not registered for the client.</td></tr><tr><td><code>InvalidScope</code></td><td><code>scope is not allowed</code></td><td>Empty scope list on authorization, or a scope outside the client's allowed list.</td></tr><tr><td><code>InvalidGrant</code></td><td><code>invalid grant</code></td><td>Unknown or reused code, client/redirect mismatch, missing or wrong PKCE verifier, blank owner or challenge, or unknown token in <code>introspect</code>.</td></tr><tr><td><code>InvalidRefreshToken</code></td><td><code>invalid refresh token</code></td><td>Unknown refresh token or one owned by another client.</td></tr><tr><td><code>Expired</code></td><td><code>token or code has expired</code></td><td><code>now</code> is at or past the stored expiry for a code, token or refresh record.</td></tr><tr><td><code>Revoked</code></td><td><code>token has been revoked</code></td><td>Token or refresh record was revoked, including reuse after rotation.</td></tr></tbody></table></div>
+<p>No method panics on bad input or extreme timestamps. Expiry boundaries are inclusive: <code>now == expires_at</code> is expired. Re-registering after a failed registration works because failed attempts store nothing.</p>
+<h2 id="examples">Examples</h2>
+<p>Run the authorization code flow with plain PKCE:</p>
+<pre><code>use doorkeeper::{Doorkeeper, OAuthError};
+
+let mut server = Doorkeeper::new();
+server
+    .register_client("app", "secret", &amp;["https://app.test/cb"], &amp;["read", "write"])
+    .unwrap();
+let code = server
+    .authorize("app", "https://app.test/cb", &amp;["read"], "user-1", Some("challenge"), 10)
+    .unwrap();
+assert_eq!(
+    server.exchange_code(&amp;code, "app", "secret", "https://app.test/cb", Some("wrong"), 11),
+    Err(OAuthError::InvalidGrant)
+);
+let tokens = server
+    .exchange_code(&amp;code, "app", "secret", "https://app.test/cb", Some("challenge"), 11)
+    .unwrap();
+assert_eq!(tokens.scope, "read");
+assert_eq!(server.exchange_code(&amp;code, "app", "secret", "https://app.test/cb", Some("challenge"), 12), Err(OAuthError::InvalidGrant));
+let info = server.introspect(&amp;tokens.access_token, 12).unwrap();
+assert_eq!(info.resource_owner_id.as_deref(), Some("user-1"));</code></pre>
+<p>Rotate a refresh token:</p>
+<pre><code>use doorkeeper::{Doorkeeper, OAuthError};
+
+let mut server = Doorkeeper::new();
+server
+    .register_client("app", "secret", &amp;["https://app.test/cb"], &amp;["read"])
+    .unwrap();
+let first = server.client_credentials("app", "secret", &amp;["read"], 100).unwrap();
+let refresh = first.refresh_token.unwrap();
+let second = server.refresh(&amp;refresh, "app", "secret", 200).unwrap();
+assert_eq!(server.introspect(&amp;first.access_token, 201), Err(OAuthError::Revoked));
+assert!(server.introspect(&amp;second.access_token, 201).is_ok());
+assert_eq!(server.refresh(&amp;refresh, "app", "secret", 201), Err(OAuthError::Revoked));</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>In-memory storage only; there are no database models, Rails controllers, routes or token secrets.</li><li>Token values are predictable counters (<code>tok-1</code>, <code>ref-1</code>) for tests, not random secrets. Do not use them in production.</li><li>No implicit, password or device grants. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>In-memory storage only; no database models, Rails controllers, routes, migrations or token secrets.</li><li>Predictable counter token values are not production-safe.</li><li>No implicit, password, device or token-exchange grants, no S256 PKCE, no dynamic client registration, consent screens, scopes registry or cleanup of expired records.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
 <p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/doorkeeper">doorkeeper guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/doorkeeper">source on GitHub</a>, or the <a href="https://github.com/Bindles/doorkeeper/archive/refs/heads/main.tar.gz">source archive</a>.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/doorkeeper">Read the doorkeeper guide</a> · <a href="https://github.com/Bindles/doorkeeper">Source on GitHub</a></p>

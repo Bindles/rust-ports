@@ -40,7 +40,7 @@
       <a href="https://github.com/Bindles/cachetools/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
-    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour">Behaviour</a> · <a href="#divergences-from-the-python-package">Divergences from the Python package</a> · <a href="#limits">Limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour">Behaviour</a> · <a href="#divergences-from-the-python-package">Divergences from the Python package</a> · <a href="#limits">Limits</a> · <a href="#examples">Examples</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
 <p>Bounded in-memory caches with pluggable eviction policies, shaped like the Python <code>cachetools</code> package.</p>
 <p><strong>Ports:</strong> cachetools (PyPI: <code>cachetools</code>)</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
@@ -112,11 +112,26 @@ fn main() {
 <ul><li>No function decorators (<code>@cached</code>, <code>@cachedmethod</code>), no <code>LRUCache</code>-style <code>Cache</code> base class or trait objects, and no <code>count</code>/<code>timer</code> statistics hooks. The six cache types are independent generic structs with inherent methods.</li><li>Python's mapping API (<code>cache[key]</code>, <code>key in cache</code>, <code>.pop</code>, <code>.popitem</code>, <code>.update</code>, <code>.get(key, default)</code>) is replaced by the explicit methods above. <code>get</code> returns <code>Option&lt;&amp;V&gt;</code> and needs <code>&amp;mut self</code> on LRU, LFU and MRU because it records a use.</li><li>Python's <code>RRCache</code> uses <code>random.choice</code> over a set/dict; this port uses a deterministic SplitMix64 generator so eviction is reproducible and testable.</li><li>Python's <code>TTLCache</code> stores timestamps with <code>time.monotonic</code> and has a <code>timer</code> hook; this port uses <code>std::time::Instant</code> and explicit <code>*_at</code> methods instead of a configurable timer. Python's <code>expire()</code> is <code>remove_expired(now)</code> here.</li><li>Python's LFU tie-breaking depends on <code>Counter</code>/heap ordering details; this port defines ties deterministically as least recently used.</li></ul>
 <h2 id="limits">Limits</h2>
 <ul><li>Keys must be <code>Eq + Hash + Clone</code>; values need no trait bounds.</li><li><code>keys()</code> allocates a new <code>Vec&lt;K&gt;</code> on every call.</li><li>LRU and MRU recency updates use a slab-backed doubly linked list, so lookup, insert and eviction are <code>O(1)</code> expected time. LFU eviction scans entries for the smallest use count (<code>O(n)</code>), and FIFO/TTL key removal shifts the queue (<code>O(n)</code> per removal).</li><li>Recency ticks and LFU counters are 64-bit; ticks wrap after <code>2^64</code> operations and use counts saturate at <code>u64::MAX</code> (not reachable in practice).</li><li><code>contains</code> on <code>TtlCache</code> uses <code>Instant::now()</code>, so it can report <code>false</code> for an entry that has just expired without removing it.</li><li>Caches are not internally synchronized. Share them behind a <code>Mutex</code>/<code>RwLock</code> when several threads need access.</li></ul>
+<h2 id="examples">Examples</h2>
+<pre><code>use cachetools::{RrCache, TtlCache};
+use std::time::{Duration, Instant};
+
+let mut rr = RrCache::with_seed(2, 42);
+rr.insert("a", 1);
+rr.insert("b", 2);
+rr.clear(); // generator state is kept
+assert!(rr.is_empty());
+
+let t0 = Instant::now();
+let mut ttl = TtlCache::new(2, Duration::from_secs(10));
+ttl.insert_at("k", "v", t0);
+assert_eq!(ttl.get_at(&amp;"k", t0 + Duration::from_secs(9)), Some(&amp;"v"));
+assert_eq!(ttl.get_at(&amp;"k", t0 + Duration::from_secs(10)), None);</code></pre>
 <h2 id="tests">Tests</h2>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features</code></pre>
-<p>The suite covers every policy's eviction order, updates and returns, <code>peek</code> / <code>contains</code> non-use semantics, unbounded caches, <code>keys()</code> order, pinned SplitMix64 victim sequences (seeds 42 and 0), TTL boundary at exactly <code>ttl</code>, lazy cleanup, purge-before-evict on overflow, TTL refresh on update, zero TTL, zero capacity and the plain delegating methods.</p>
+<p>The suite covers every policy's eviction order, updates and returns, <code>peek</code> / <code>contains</code> non-use semantics, unbounded caches, <code>keys()</code> order, pinned SplitMix64 victim sequences (seeds 42 and 0), TTL boundary at exactly <code>ttl</code>, lazy cleanup, purge-before-evict on overflow, TTL refresh on update, zero TTL, zero capacity, the plain delegating methods, <code>RrCache::clear</code> preserving the generator state, slab slot reuse after removals and model-based mixed operation checks for LRU and MRU.</p>
 <h2 id="license">License</h2>
 <p>MIT. See <a href="https://github.com/Bindles/cachetools/blob/main/LICENSE">LICENSE</a>.</p>
     <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/cachetools">Source on GitHub</a></p>

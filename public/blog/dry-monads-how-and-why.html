@@ -30,10 +30,10 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 3 min read · Rails gem port</p>
     <h1>dry-monads: how it works, and why</h1>
     <p class="sub">Result and Maybe monads shaped like dry-monads: map, and_then, or_else, unwrap and collection helpers.</p>
-<p>Result and Maybe monads for Rust, shaped like <code>dry-monads</code>: <code>DryResult</code> and <code>Maybe</code> with <code>map</code>, <code>and_then</code>, <code>or_else</code>, <code>unwrap_or</code>, plus <code>collect_results</code> and <code>try_fn</code>.</p>
+<p>Result and Maybe monads for Rust, shaped like <code>dry-monads</code>: <code>DryResult</code> and <code>Maybe</code> with <code>map</code>, <code>map_err</code>, <code>and_then</code>, <code>or_else</code>, <code>unwrap_or</code>, <code>unwrap_or_else</code> and <code>ok_or</code>, plus <code>collect_results</code> and <code>try_fn</code>.</p>
 <p><strong>Ports:</strong> the <code>dry-monads</code> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
 <p>Result and Maybe monads shaped like dry-monads: map, and_then, or_else, unwrap and collection helpers. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
@@ -51,9 +51,52 @@ let found = Maybe::some(3).and_then(|value| {
 });
 assert_eq!(found.unwrap_or(0), 4);</code></pre>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li><code>map</code> and <code>and_then</code> on <code>None</code> or <code>Err</code> skip the closure and keep the empty or error value; <code>or_else</code> runs only for <code>None</code> or <code>Err</code>.</li><li>No method panics on <code>None</code> or <code>Err</code>; use <code>unwrap_or</code> or <code>unwrap_or_else</code> for defaults.</li><li><code>collect_results</code> stops at the first error and does not inspect later items.</li><li>Both enums implement <code>Copy</code> when their contents do.</li></ul>
+<ul><li><code>map</code> and <code>and_then</code> skip their closure on <code>None</code> or <code>Err</code> and keep the empty or error value unchanged. <code>map_err</code> skips its closure on <code>Ok</code>.</li><li><code>or_else</code> runs only for <code>None</code> or <code>Err</code>. <code>unwrap_or_else</code> runs only for <code>None</code> or <code>Err</code>; it does not evaluate the fallback closure for a present value.</li><li>No method panics on <code>None</code> or <code>Err</code>. Use <code>unwrap_or</code> or <code>unwrap_or_else</code> for defaults.</li><li><code>collect_results</code> stops consuming the iterator after the first error and returns that error. Later items are not inspected, and an empty iterator returns <code>Ok(Vec::new())</code>.</li><li><code>collect_results</code> reserves the iterator's lower size hint for the output vector.</li><li><code>try_fn</code> calls its closure exactly once and maps <code>Ok</code> and <code>Err</code> directly.</li><li>Both enums are <code>Copy</code> when their contents are <code>Copy</code>, and own their contents otherwise.</li></ul>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<ul><li>Neither enum has a custom error type; <code>E</code> is chosen by the caller and can be any value. There is no <code>Display</code> requirement.</li><li><code>Maybe::ok_or(error)</code> consumes the maybe value and returns <code>Err(error)</code> only for <code>None</code>. The error value is moved eagerly, so it must be available even when the maybe is <code>Some</code>.</li><li><code>DryResult::or_else</code> may change the error type, which makes it useful for converting one failure type into another.</li><li><code>collect_results</code> returns the first error in iteration order. It does not combine errors into a list.</li><li>There are no panicking <code>unwrap</code> or <code>expect</code> helpers in this port.</li><li>In a chain, each step runs only on the active branch; closures are never called speculatively.</li></ul>
+<h2 id="detailed-examples">Detailed examples</h2>
+<p>Recover from a failed parse with a typed fallback:</p>
+<pre><code>use dry_monads::{try_fn, DryResult};
+
+fn parse_port(text: &amp;str) -&gt; DryResult&lt;u16, String&gt; {
+    try_fn(|| text.parse::&lt;u16&gt;().map_err(|_| format!("bad port: {text}")))
+}
+
+let port = parse_port("abc").or_else(|message| {
+    if message.contains("bad port") {
+        DryResult::ok(8080)
+    } else {
+        DryResult::err(message)
+    }
+});
+assert_eq!(port, DryResult::ok(8080));</code></pre>
+<p>Turn a <code>Maybe</code> into a <code>DryResult</code> and chain it:</p>
+<pre><code>use dry_monads::{DryResult, Maybe};
+
+fn first_word(text: &amp;str) -&gt; Maybe&lt;&amp;str&gt; {
+    text.split_whitespace().next().map(Maybe::some).unwrap_or(Maybe::none())
+}
+
+let word = first_word("  hello world").ok_or("empty").map(str::to_uppercase);
+assert_eq!(word, DryResult::ok("HELLO".to_string()));
+assert_eq!(first_word("   ").ok_or("empty"), DryResult::Err("empty"));</code></pre>
+<p>Collect a list of results:</p>
+<pre><code>use dry_monads::{collect_results, DryResult};
+
+let results = vec![
+    DryResult::&lt;i32, &amp;str&gt;::ok(1),
+    DryResult::ok(2),
+    DryResult::ok(3),
+];
+assert_eq!(collect_results(results), DryResult::ok(vec![1, 2, 3]));
+let stopped = collect_results(vec![
+    DryResult::&lt;i32, &amp;str&gt;::ok(1),
+    DryResult::err("stop"),
+    DryResult::err("later"),
+]);
+assert_eq!(stopped, DryResult::err("stop"));</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No <code>do</code> notation macros, <code>Try</code> trait, <code>Either</code>, <code>List</code>, <code>Task</code> or <code>Validated</code> types.</li><li>Kept as two small enums instead of Ruby mixins. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>No <code>do</code> notation macros, <code>Try</code> trait integration, <code>Either</code>, <code>List</code>, <code>Task</code> or <code>Validated</code> types.</li><li>These are two small enums with chainable helpers, not Ruby mixins and not a general effect system.</li><li>There are no async combinators or <code>From</code> conversions beyond the explicit constructors and <code>try_fn</code>.</li><li>Closures are synchronous and run only on the matching branch.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
 <p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/dry-monads">dry-monads guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/dry-monads">source on GitHub</a>, or the <a href="https://github.com/Bindles/dry-monads/archive/refs/heads/main.tar.gz">source archive</a>.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/dry-monads">Read the dry-monads guide</a> · <a href="https://github.com/Bindles/dry-monads">Source on GitHub</a></p>

@@ -40,7 +40,7 @@
       <a href="https://github.com/Bindles/meta-tags/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
-    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#examples">Examples</a> · <a href="#errors-and-edge-cases">Errors and edge cases</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
 <p>Meta tag builder for Rust, shaped like the <code>meta-tags</code> gem: title with site suffix, description, keywords, robots, canonical URL, Open Graph and Twitter tags, escaping and removal.</p>
 <p><strong>Ports:</strong> the <code>meta-tags</code> gem.</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
@@ -63,11 +63,49 @@ let html = MetaTags::new()
 assert!(html.contains("&lt;title&gt;Hello | Bindles&lt;/title&gt;"));
 assert!(html.contains("name=\"description\" content=\"A port\""));</code></pre>
 <h2 id="api">API</h2>
-<ul><li>Builders: <code>title</code>, <code>site_name</code>, <code>description</code>, <code>canonical</code>, <code>keywords(&amp;[&amp;str])</code>, <code>robots</code>, <code>open_graph(property, value)</code> and <code>twitter(name, value)</code>.</li><li><code>full_title()</code> joins title and site as <code>Title | Site</code>.</li><li><code>remove(key)</code> removes a field or an exact <code>og:*</code> / <code>twitter:*</code> tag and returns whether it existed.</li><li><code>render()</code> returns HTML lines for every set tag.</li></ul>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Description</th></tr></thead><tbody><tr><td><code>MetaTags::new()</code> / <code>MetaTags::default()</code></td><td>Create an empty metadata set.</td></tr><tr><td><code>title(&amp;str)</code></td><td>Set the page title; calling it again replaces the previous title.</td></tr><tr><td><code>site_name(&amp;str)</code></td><td>Set the site name used as a suffix and as a fallback title.</td></tr><tr><td><code>description(&amp;str)</code></td><td>Set the meta description.</td></tr><tr><td><code>canonical(&amp;str)</code></td><td>Set the canonical document URL.</td></tr><tr><td><code>keywords(&amp;[&amp;str])</code></td><td>Replace the keyword list. An empty slice removes the keyword tag.</td></tr><tr><td><code>robots(&amp;str)</code></td><td>Set the robots directive.</td></tr><tr><td><code>open_graph(property, value)</code></td><td>Add an Open Graph property or replace its value in place.</td></tr><tr><td><code>twitter(name, value)</code></td><td>Add a Twitter tag or replace its value in place.</td></tr><tr><td><code>full_title() -&gt; Option&lt;String&gt;</code></td><td>Join a non-empty title and non-empty site name as <code>Title | Site</code>.</td></tr><tr><td><code>remove(key) -&gt; bool</code></td><td>Remove a named field or an exact <code>og:*</code> / <code>twitter:*</code> entry; return whether something was removed.</td></tr><tr><td><code>render() -&gt; String</code></td><td>Render all set tags as newline-separated HTML lines.</td></tr></tbody></table></div>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Render order: title, description, keywords, robots, canonical, Open Graph entries, Twitter entries.</li><li>All text and attribute values are HTML escaped (<code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>"</code>, <code>'</code>).</li><li>Setting an Open Graph or Twitter key again replaces its value in place. Unknown keys to <code>remove</code> return <code>false</code>.</li><li><code>keywords</code> joins with <code>, </code>. An empty site name does not add a suffix.</li></ul>
+<ul><li>Render order is fixed: title, description, keywords, robots, canonical link, Open Graph entries in insertion order, then Twitter entries in insertion order. Lines are joined with <code>\n</code> and there is no trailing newline.</li><li>Scalar fields (<code>title</code>, <code>site_name</code>, <code>description</code>, <code>canonical</code>, <code>robots</code>) keep only the latest value. <code>keywords</code> replaces the whole list.</li><li><code>full_title</code> rules: a non-empty title and non-empty site name produce <code>"Title | Site"</code>; an empty or unset title with a non-empty site name produces just the site name; a non-empty title with an empty or unset site name produces just the title; both empty or unset produce <code>None</code>. When both values are present, the separator is exactly <code>|</code>.</li><li><code>remove</code> accepts the exact lowercase keys <code>title</code>, <code>site_name</code>, <code>description</code>, <code>canonical</code>, <code>keywords</code>, <code>robots</code>, or an exact key that starts with <code>og:</code> or <code>twitter:</code>. It is case-sensitive. Removing an unknown key or a missing entry returns <code>false</code>.</li><li>Setting an Open Graph or Twitter key again updates the existing entry in place, so the original position is kept.</li><li>All text and attribute values are HTML escaped: <code>&amp;</code> becomes <code>&amp;amp;</code>, <code>&lt;</code> becomes <code>&amp;lt;</code>, <code>&gt;</code> becomes <code>&amp;gt;</code>, <code>"</code> becomes <code>&amp;quot;</code>, and <code>'</code> becomes <code>&amp;#x27;</code>. This applies to titles, site names, descriptions, keywords, robots, canonical URLs, Open Graph properties and values, and Twitter names and values.</li><li>Optional empty values (<code>description("")</code>, <code>robots("")</code>, <code>open_graph("og:title", "")</code>) are still set and rendered with empty attribute values.</li></ul>
+<h2 id="examples">Examples</h2>
+<p>All tag groups:</p>
+<pre><code>use meta_tags::MetaTags;
+
+let html = MetaTags::new()
+    .title("Hello")
+    .site_name("Bindles")
+    .description("A port")
+    .keywords(&amp;["rust", "axum"])
+    .robots("index,follow")
+    .canonical("https://example.test/posts/1")
+    .open_graph("og:title", "Hello")
+    .open_graph("og:type", "article")
+    .twitter("twitter:card", "summary")
+    .render();
+assert_eq!(
+    html,
+    "&lt;title&gt;Hello | Bindles&lt;/title&gt;\n&lt;meta name=\"description\" content=\"A port\"&gt;\n&lt;meta name=\"keywords\" content=\"rust, axum\"&gt;\n&lt;meta name=\"robots\" content=\"index,follow\"&gt;\n&lt;link rel=\"canonical\" href=\"https://example.test/posts/1\"&gt;\n&lt;meta property=\"og:title\" content=\"Hello\"&gt;\n&lt;meta property=\"og:type\" content=\"article\"&gt;\n&lt;meta name=\"twitter:card\" content=\"summary\"&gt;"
+);</code></pre>
+<p>Updating, escaping and removing:</p>
+<pre><code>use meta_tags::MetaTags;
+
+let mut tags = MetaTags::new()
+    .title("Tom &amp; Jerry's &lt;Show&gt;")
+    .site_name("Bindles")
+    .description("Say \"hi\"")
+    .open_graph("og:title", "old")
+    .open_graph("og:title", "new")
+    .twitter("twitter:card", "summary");
+let html = tags.render();
+assert!(html.starts_with("&lt;title&gt;Tom &amp;amp; Jerry&amp;#x27;s &amp;lt;Show&amp;gt; | Bindles&lt;/title&gt;"));
+assert!(html.contains("&lt;meta property=\"og:title\" content=\"new\"&gt;"));
+assert!(tags.remove("og:title"));
+assert!(!tags.remove("og:title"));
+assert!(tags.remove("title"));
+assert_eq!(tags.full_title().as_deref(), Some("Bindles"));</code></pre>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<ul><li>Building and rendering never fail and never panic; there is no error type.</li><li>Rendering an empty <code>MetaTags</code> returns an empty string. Setting only <code>site_name</code> renders <code>&lt;title&gt;Site&lt;/title&gt;</code>; setting only <code>title("")</code> renders nothing.</li><li>Calling <code>keywords(&amp;[])</code> clears the keyword list and renders no keyword tag. <code>remove("keywords")</code> returns <code>false</code> when no keywords are set.</li><li>Removing <code>title</code> or <code>site_name</code> falls back to the remaining part for <code>full_title</code>; removing both makes <code>full_title</code> return <code>None</code>.</li><li>An empty <code>site_name</code> does not add a suffix, and an empty <code>title</code> does not add a leading separator.</li><li>Unknown keys, uppercase key names such as <code>OG:title</code>, bare prefixes such as <code>og:</code> and bare <code>twitter:</code> return <code>false</code> from <code>remove</code>.</li></ul>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No Rails view helpers, I18n, defaults, controllers or meta-tag inference from models.</li><li>No JSON-LD or structured data builders; emits <code>&lt;title&gt;</code>, <code>&lt;meta&gt;</code> and canonical <code>&lt;link&gt;</code> lines only. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>There are no Rails view helpers, I18n defaults, controller integration or model-based inference.</li><li>There are no JSON-LD or structured-data builders. The crate emits only <code>&lt;title&gt;</code>, <code>&lt;meta&gt;</code> and canonical <code>&lt;link&gt;</code> lines.</li><li>Output is a plain string; attribute quote style and tag order are fixed as documented.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="tests">Tests</h2>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings

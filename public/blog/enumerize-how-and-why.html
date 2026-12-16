@@ -30,7 +30,7 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 3 min read · Rails gem port</p>
     <h1>enumerize: how it works, and why</h1>
     <p class="sub">Enum attributes shaped like the enumerize gem: named values, labels, validation, predicates and value filters.</p>
 <p>Enum attributes for Rust, shaped like the <code>enumerize</code> gem: named values, labels, validation, predicates and value filters.</p>
@@ -46,11 +46,38 @@ let status = Enumerize::new()
 assert!(status.valid_value("active"));
 assert_eq!(status.label("active"), Some("Active"));
 assert_eq!(status.label("archived"), Some("archived"));
-assert!(status.predicate("archived", "archived"));</code></pre>
+assert!(status.predicate("archived", "archived"));
+assert_eq!(status.len(), 2);</code></pre>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Labels fall back to the enum name when <code>label</code> is <code>None</code>.</li><li>Values are strings; numeric-looking values such as <code>"2"</code> are stored exactly as given.</li><li>Lookups and filters compare exact strings, with no trimming or case folding.</li><li>Duplicate names or values are kept in insertion order; <code>from_name</code> and <code>from_value</code> return the first match.</li></ul>
+<ul><li><strong>Names and stored values are separate.</strong> An entry such as <code>("pending", "2", Some("Pending review"))</code> has name <code>pending</code>, stored value <code>2</code> and label <code>Pending review</code>. <code>from_name("pending")</code> finds it; <code>from_value("2")</code> finds it; <code>valid_value("2")</code> is true and <code>valid_value("pending")</code> is false.</li><li>Labels fall back to the enum name only when the label argument is <code>None</code>. Passing <code>Some("")</code> keeps an empty label.</li><li>Values and names are stored as exact strings. Numeric-looking strings such as <code>"2"</code> are not converted to numbers.</li><li>Every lookup compares exact strings with no trimming or case folding. <code>"Active"</code>, <code>"active"</code> and <code>"active "</code> are different values.</li><li>Duplicate names are allowed. <code>from_name</code> returns the first entry; all duplicates stay visible through <code>values()</code>.</li><li>Duplicate stored values are allowed. <code>from_value</code>, <code>label</code> and <code>predicate</code> use the first matching entry.</li><li><code>predicate</code> checks the stored value against an entry, then compares that entry's name with <code>candidate</code>. Passing a name as the first argument does not work unless a stored value has the same text.</li><li><code>matching</code> is a literal filter over the supplied <code>(id, value)</code> pairs. It does not require the value to be defined in the enum and does not transform the input. Duplicate ids are kept if duplicate matching records are supplied.</li><li>Empty names, empty values and empty labels are valid strings and compare exactly.</li><li>Unicode text is preserved as-is.</li><li>A clone is independent and equality compares the full ordered entry list.</li></ul>
+<h2 id="detailed-examples">Detailed examples</h2>
+<p>Look up names, values and labels without confusing them:</p>
+<pre><code>use enumerize::Enumerize;
+
+let status = Enumerize::new()
+    .value("active", "1", Some("Active"))
+    .value("pending", "2", Some("Pending review"));
+
+assert_eq!(status.from_name("pending").unwrap().value, "2");
+assert_eq!(status.from_value("2").unwrap().name, "pending");
+assert_eq!(status.label("2"), Some("Pending review"));
+assert!(status.predicate("2", "pending"));
+assert!(!status.predicate("pending", "pending"));
+assert_eq!(status.from_name("missing"), None);
+assert_eq!(status.label("missing"), None);</code></pre>
+<p>Filter a list of records and keep input order:</p>
+<pre><code>use enumerize::Enumerize;
+
+let status = Enumerize::new()
+    .value("active", "active", Some("Active"))
+    .value("archived", "archived", None);
+let records = [("1", "active"), ("2", "archived"), ("3", "active")];
+assert_eq!(status.matching(&amp;records, "active"), vec!["1", "3"]);
+assert!(status.matching(&amp;records, "ACTIVE").is_empty());</code></pre>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<p>The crate has no error type and no fallible operations. Every lookup returns <code>Option</code> or <code>bool</code>, and <code>matching</code> always returns a vector. An empty definition returns <code>None</code>, <code>false</code>, an empty slice and an empty match list. Duplicate entries never panic; the first matching entry wins for single-value lookups. <code>matching</code> with an empty record slice returns an empty vector.</p>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No Rails model integration, scopes, I18n backend, forms or dirty tracking.</li><li>No derive macro; build the definition once and share it. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>This crate holds the enum definition, labels and lookup helpers. It has no Rails model integration, scopes, I18n backend, forms, validations or dirty tracking.</li><li>There is no derive macro. Build one <code>Enumerize</code> definition and share or clone it.</li><li>Storage, serialization and conversion to application-specific enums stay in caller code.</li><li><code>matching</code> is a simple equality filter, not an ActiveRecord scope.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
 <p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/enumerize">enumerize guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/enumerize">source on GitHub</a>, or the <a href="https://github.com/Bindles/enumerize/archive/refs/heads/main.tar.gz">source archive</a>.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/enumerize">Read the enumerize guide</a> · <a href="https://github.com/Bindles/enumerize">Source on GitHub</a></p>

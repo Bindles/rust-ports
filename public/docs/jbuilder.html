@@ -40,7 +40,7 @@
       <a href="https://github.com/Bindles/jbuilder-rs/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
-    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#errors-and-edge-cases">Errors and edge cases</a> · <a href="#examples">Examples</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
 <p>JSON object builder for Rust, shaped like the <code>jbuilder</code> gem: set keys, nest objects, build arrays and render compact JSON with correct escaping.</p>
 <p><strong>Ports:</strong> the <code>jbuilder</code> gem.</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
@@ -59,15 +59,51 @@ let json = Jbuilder::new()
     .render();
 assert_eq!(json, r#"{"id":7,"name":"Ada","tags":["rust"]}"#);</code></pre>
 <h2 id="api">API</h2>
-<ul><li><code>Jbuilder::new</code>, <code>set</code>, <code>str</code>, <code>int</code>, <code>bool</code>, <code>null</code>, <code>array</code>, <code>object</code>, <code>build</code> and <code>render</code>.</li><li><code>Value</code> variants: <code>Null</code>, <code>Bool</code>, <code>Int</code>, <code>Str</code>, <code>Array</code>, <code>Object</code>.</li><li><code>Value::to_json</code> renders compact JSON; <code>Value::get(key)</code> reads an object key.</li></ul>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Kind</th><th>Description</th></tr></thead><tbody><tr><td><code>Jbuilder::new()</code></td><td>constructor</td><td>Create an empty JSON object builder. Also implements <code>Default</code>, <code>Clone</code>, <code>Debug</code>, <code>PartialEq</code> and <code>Eq</code>.</td></tr><tr><td><code>Jbuilder::set(&amp;mut self, key, value)</code></td><td>method</td><td>Set a key to any <code>Value</code>. An existing key is replaced in place; a new key is appended.</td></tr><tr><td><code>Jbuilder::str(self, key, value)</code></td><td>builder</td><td>Set a string value. Accepts <code>&amp;str</code> and <code>String</code> through <code>Into&lt;String&gt;</code>.</td></tr><tr><td><code>Jbuilder::int(self, key, value)</code></td><td>builder</td><td>Set a signed 64-bit integer value.</td></tr><tr><td><code>Jbuilder::bool(self, key, value)</code></td><td>builder</td><td>Set a boolean value.</td></tr><tr><td><code>Jbuilder::null(self, key)</code></td><td>builder</td><td>Set a JSON <code>null</code> value.</td></tr><tr><td><code>Jbuilder::array(self, key, items)</code></td><td>builder</td><td>Set a JSON array from <code>Vec&lt;Value&gt;</code>.</td></tr><tr><td><code>Jbuilder::object(self, key, nested)</code></td><td>builder</td><td>Build another <code>Jbuilder</code> and store it as a nested object value.</td></tr><tr><td><code>Jbuilder::build(self)</code></td><td>method</td><td>Consume the builder and return <code>Value::Object</code>.</td></tr><tr><td><code>Jbuilder::render(&amp;self)</code></td><td>method</td><td>Borrow the builder and return compact JSON text. The builder stays usable.</td></tr><tr><td><code>Value</code></td><td>enum</td><td>JSON value variants: <code>Null</code>, <code>Bool(bool)</code>, <code>Int(i64)</code>, <code>Str(String)</code>, <code>Array(Vec&lt;Value&gt;)</code> and <code>Object(Vec&lt;(String, Value)&gt;)</code>.</td></tr><tr><td><code>Value::to_json(&amp;self)</code></td><td>method</td><td>Render any value as compact JSON.</td></tr><tr><td><code>Value::get(&amp;self, key)</code></td><td>method</td><td>Read an object key. Returns <code>None</code> for non-objects and missing keys.</td></tr></tbody></table></div>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Object keys keep insertion order. Setting an existing key replaces its value in place.</li><li>Strings escape quotes, backslashes, newlines, carriage returns, tabs and other control characters as <code>\u00xx</code>.</li><li>Numbers are signed 64-bit integers only; floats are not supported.</li></ul>
+<ul><li>Object keys keep insertion order. Calling a setter again for an existing key replaces its value at the original position; the key does not move to the end.</li><li><code>render</code> and <code>Value::to_json</code> emit compact JSON with no spaces or newlines. Arrays and objects use commas between entries only.</li><li><code>Jbuilder::render</code> borrows the builder and writes directly from the stored pairs, so it makes no clone of the values. Calling it more than once gives the same text. <code>build</code> consumes the builder and moves the pairs into <code>Value::Object</code>.</li><li>Strings and object keys are escaped per RFC 8259. Quotes, backslashes, newlines, carriage returns and tabs use the short escapes <code>\"</code>, <code>\\</code>, <code>\n</code>, <code>\r</code> and <code>\t</code>. Other control characters below <code>U+0020</code> use lowercase <code>\u00xx</code> escapes.</li><li>Forward slashes are not escaped. Non-ASCII characters, including accented letters and emoji, are written as UTF-8 without ASCII escaping.</li><li>Only signed 64-bit integers are supported. The full range from <code>i64::MIN</code> to <code>i64::MAX</code> renders without loss. There is no floating-point variant.</li><li>A <code>Value::Object</code> built directly can hold duplicate keys. <code>to_json</code> keeps every pair in stored order, while <code>Value::get</code> returns the first matching pair. The <code>Jbuilder</code> setters never create duplicate keys.</li><li><code>Value::get</code> reads one level only. For a nested object, call <code>get</code> on the child value as well.</li></ul>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<p>This crate has no error type and no fallible public methods; it only builds and writes values the caller supplies. It cannot panic on user input and contains no <code>unsafe</code> code.</p>
+<ul><li>An empty builder renders as <code>{}</code>.</li><li>Empty arrays render as <code>[]</code>, empty objects as <code>{}</code> and empty strings as <code>""</code>.</li><li>A missing key returns <code>None</code>. Calling <code>get</code> on <code>Null</code>, <code>Bool</code>, <code>Int</code>, <code>Str</code> or <code>Array</code> also returns <code>None</code>.</li><li><code>Value::Array</code> and <code>Value::Object</code> can be nested to any depth the caller builds.</li><li><code>Value</code> and <code>Jbuilder</code> implement <code>Clone</code> and <code>PartialEq</code>, so builders can be compared or copied before rendering.</li></ul>
+<h2 id="examples">Examples</h2>
+<p>Build a post with an author object and a typed array:</p>
+<pre><code>use jbuilder::{Jbuilder, Value};
+
+let author = Jbuilder::new().int("id", 2).str("name", "Grace");
+let json = Jbuilder::new()
+    .int("id", 1)
+    .str("title", "Ports")
+    .bool("published", true)
+    .null("deleted_at")
+    .object("author", author)
+    .array(
+        "tags",
+        vec![Value::Str("rust".to_string()), Value::Int(4)],
+    )
+    .render();
+assert_eq!(
+    json,
+    r#"{"id":1,"title":"Ports","published":true,"deleted_at":null,"author":{"id":2,"name":"Grace"},"tags":["rust",4]}"#
+);</code></pre>
+<p>Update a key in place and inspect a built tree:</p>
+<pre><code>use jbuilder::{Jbuilder, Value};
+
+let mut builder = Jbuilder::new();
+builder.set("status", Value::Str("draft".to_string()));
+builder.set("id", Value::Int(9));
+builder.set("status", Value::Str("published".to_string()));
+assert_eq!(builder.render(), r#"{"status":"published","id":9}"#);
+
+let value = builder.build();
+assert_eq!(value.get("id"), Some(&amp;Value::Int(9)));
+assert_eq!(value.get("status"), Some(&amp;Value::Str("published".to_string())));</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No partial templates, Rails helpers or <code>render</code> callbacks. Build the tree and call <code>render</code>.</li><li>No pretty printing or parsing; this crate writes JSON only. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>No partial templates, Rails helpers, blocks or <code>render</code> callbacks. Build a tree and call <code>render</code>.</li><li>No pretty printing, parsing, number floats, serialization of Rust structs or <code>serde</code> integration.</li><li>The crate writes JSON only and has zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="tests">Tests</h2>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features</code></pre>
+<p>The tests cover nested builders, all <code>Value</code> variants, integer extremes, string and key escaping, control characters, Unicode, duplicate keys in direct <code>Value::Object</code> values, insertion-order updates and repeated rendering.</p>
 <h2 id="license">License</h2>
 <p>MIT. See <a href="https://github.com/Bindles/jbuilder-rs/blob/main/LICENSE">LICENSE</a>.</p>
     <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/jbuilder-rs">Source on GitHub</a></p>

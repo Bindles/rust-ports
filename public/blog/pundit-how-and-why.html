@@ -30,7 +30,7 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 3 min read · Rails gem port</p>
     <h1>pundit: how it works, and why</h1>
     <p class="sub">Authorization policies and scopes shaped like the pundit gem.</p>
 <p>Authorization policies and scopes for Rust, shaped like the Pundit gem.</p>
@@ -79,7 +79,23 @@ pundit.verify_policy_scoped().unwrap();</code></pre>
 <h2 id="why">Why</h2>
 <p>Pundit keeps authorization in small policy objects instead of controllers. This crate keeps that shape: implement <code>Policy</code> for one record type, wrap it in <code>Pundit</code>, and use <code>authorize</code>, <code>can</code>, <code>scope</code>, <code>verify_authorized</code> and <code>verify_policy_scoped</code>. Errors are returned as values instead of raised as exceptions.</p>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li><code>authorize</code> sets <code>authorized = true</code> only on success. A denied action leaves both verification flags unchanged; a later denial does not clear an earlier success.</li><li><code>scope</code> sets <code>policy_scoped = true</code> on every call, including an empty slice. The default <code>Policy::scope</code> returns all records in input order; override it to filter. A custom scope controls the returned order.</li><li><code>can</code> changes neither flag. Actions are matched by the policy exactly; there is no built-in wildcard or action normalization.</li><li>Verification state belongs to each <code>Pundit</code> value, not to the process or the thread. <code>into_policy</code> discards the flags.</li><li><code>PolicyError::NotAuthorized.record</code> is <code>std::any::type_name::&lt;P::Record&gt;()</code> and <code>action</code> is the exact string passed in. Empty action strings are legal and are passed to the policy.</li><li><code>Pundit</code> implements <code>Debug</code> when the policy does.</li></ul>
+<ul><li><code>authorize</code> sets <code>authorized = true</code> only on success. A denied action leaves both verification flags unchanged; a later denial does not clear an earlier success.</li><li><code>scope</code> sets <code>policy_scoped = true</code> on every call, including an empty slice. The default <code>Policy::scope</code> returns all records in input order; override it to filter. A custom scope controls the returned order.</li><li><code>can</code> changes neither flag. Actions are matched by the policy exactly; there is no built-in wildcard or action normalization.</li><li>Verification state belongs to each <code>Pundit</code> value, not to the process or the thread. <code>into_policy</code> discards the flags.</li><li><code>PolicyError::NotAuthorized.record</code> is <code>std::any::type_name::&lt;P::Record&gt;()</code> and <code>action</code> is the exact string passed in. Empty action strings are legal and are passed to the policy.</li><li><code>Pundit</code> implements <code>Debug</code> when the policy does.</li><li><code>JsonPolicy</code> uses the default <code>Policy::scope</code>, so <code>scope(records)</code> returns every record in input order and still marks the value as policy-scoped. Denials from a JSON policy report <code>record</code> as <code>std::any::type_name::&lt;serde_json::Value&gt;()</code>.</li></ul>
+<h2 id="json-policies">JSON policies</h2>
+<pre><code>use pundit::{JsonPolicy, Pundit};
+
+let mut pundit = Pundit::new(JsonPolicy::new(|action, record| {
+    action == "read" &amp;&amp; record["public"] == serde_json::json!(true)
+}));
+let public = serde_json::json!({"public": true});
+let private = serde_json::json!({"public": false});
+assert!(pundit.authorize("read", &amp;public).is_ok());
+assert!(pundit.can("read", &amp;public));
+assert!(!pundit.can("read", &amp;private));
+let records = [private, public];
+let scoped = pundit.scope(&amp;records);
+assert_eq!(scoped.len(), 2);
+pundit.verify_authorized().unwrap();
+pundit.verify_policy_scoped().unwrap();</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>No policy-name lookup, Rails controller hooks, view helpers, or global <code>policy_scope</code> class lookup. One <code>Policy</code> type serves one <code>Record</code> type.</li><li>No built-in user/actor type; pass actor data into the policy struct.</li><li>No macros, derive, or async policy methods.</li><li>Dependencies are <code>serde_json</code> (for <code>JsonPolicy</code>) and <code>thiserror</code>; the crate is panic-free on input.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>

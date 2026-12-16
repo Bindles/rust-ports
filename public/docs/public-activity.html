@@ -40,7 +40,7 @@
       <a href="https://github.com/Bindles/public-activity/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
-    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#detailed-examples">Detailed examples</a> · <a href="#errors-and-edge-cases">Errors and edge cases</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
 <p>Activity feed records for Rust, shaped like the <code>public_activity</code> gem: an activity key, owner, recipient, trackable, parameters and timestamp, with feed queries.</p>
 <p><strong>Ports:</strong> the <code>public_activity</code> gem.</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
@@ -60,17 +60,53 @@ feed.record(
         .parameter("title", "Hello"),
 );
 assert_eq!(feed.by_owner("ada").len(), 1);
-assert_eq!(feed.by_trackable("post:1")[0].parameter_value("title"), Some("Hello"));</code></pre>
+assert_eq!(feed.by_trackable("post:1")[0].parameter_value("title"), Some("Hello"));
+assert_eq!(feed.len(), 1);
+assert!(!feed.is_empty());</code></pre>
 <h2 id="api">API</h2>
-<ul><li><code>Activity::new(key, created_at)</code> with builder methods <code>owner</code>, <code>recipient</code>, <code>trackable</code>, <code>parameter</code> and getter <code>parameter_value</code>.</li><li><code>Feed::new</code>, <code>record</code>, <code>all</code>, <code>by_owner</code>, <code>by_recipient</code>, <code>by_trackable</code>, <code>by_key</code> and <code>for_owner_and_trackable</code>.</li><li><code>record</code> assigns a 1-based id and returns it.</li></ul>
+<p><code>Activity</code> is one activity record. All fields are public:</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>Option&lt;u64&gt;</code></td><td>Feed-assigned identifier, set by <code>Feed::record</code>.</td></tr><tr><td><code>key</code></td><td><code>String</code></td><td>Activity key such as <code>post.created</code>.</td></tr><tr><td><code>owner</code></td><td><code>Option&lt;String&gt;</code></td><td>Optional owner identifier.</td></tr><tr><td><code>recipient</code></td><td><code>Option&lt;String&gt;</code></td><td>Optional recipient identifier.</td></tr><tr><td><code>trackable</code></td><td><code>Option&lt;String&gt;</code></td><td>Optional trackable identifier.</td></tr><tr><td><code>parameters</code></td><td><code>Vec&lt;(String, String)&gt;</code></td><td>Ordered parameter pairs.</td></tr><tr><td><code>created_at</code></td><td><code>u64</code></td><td>Opaque timestamp chosen by the caller.</td></tr></tbody></table></div>
+<p><code>Activity</code> derives <code>Debug</code>, <code>Clone</code>, <code>PartialEq</code> and <code>Eq</code>.</p>
+<ul><li><code>Activity::new(key, created_at)</code> creates an activity with no links or parameters and <code>id = None</code>.</li><li><code>owner(owner)</code>, <code>recipient(recipient)</code> and <code>trackable(trackable)</code> set the matching optional field. Calling one again replaces that field.</li><li><code>parameter(key, value)</code> appends a pair. Repeated keys are kept in order.</li><li><code>parameter_value(key)</code> returns the first value for a key, or <code>None</code>.</li></ul>
+<p><code>Feed</code> is an ordered in-memory feed. It derives <code>Debug</code>, <code>Clone</code>, <code>Default</code>, <code>PartialEq</code> and <code>Eq</code>.</p>
+<ul><li><code>Feed::new()</code> creates an empty feed.</li><li><code>len()</code> returns the number of recorded activities and <code>is_empty()</code> reports whether the feed has none.</li><li><code>record(activity)</code> assigns a 1-based id, stores the activity and returns the id. Any id already set on the activity is replaced.</li><li><code>all()</code> borrows every recorded activity in insertion order.</li><li><code>by_owner(owner)</code>, <code>by_recipient(recipient)</code>, <code>by_trackable(trackable)</code> and <code>by_key(key)</code> return borrowed matches in insertion order.</li><li><code>for_owner_and_trackable(owner, trackable)</code> returns activities that match both fields.</li></ul>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Parameters keep insertion order; repeated keys are kept and <code>parameter_value</code> returns the first match.</li><li>Feed queries return references in insertion order, not sorted by time.</li><li>A record can have an owner, a recipient, both or neither; filters compare exact strings.</li><li><code>created_at</code> is an opaque <code>u64</code> chosen by the caller (for example Unix seconds).</li></ul>
+<ul><li>Ids start at 1 and increase by 1 for each <code>record</code> call. Recording a new activity never reuses an id.</li><li>Setting an optional field on an <code>Activity</code> replaces its previous value. An activity can have an owner, a recipient, both, or neither.</li><li>Parameters keep insertion order. <code>parameter_value</code> returns the first match when a key is repeated; use <code>activity.parameters</code> to inspect every pair.</li><li>Feed queries return references in insertion order. They do not sort by <code>created_at</code> or by id.</li><li>Every query compares exact strings with no trimming or case folding. Querying for <code>"ada"</code> does not match <code>"Ada"</code> or <code>"ada "</code>.</li><li>An activity whose owner, recipient or trackable is <code>None</code> never matches a query for that field, including a query for <code>""</code>.</li><li><code>created_at</code> is not interpreted by the crate. Callers can store Unix seconds, milliseconds or any other clock value.</li><li><code>Feed</code> equality compares both the stored activities and the internal id counter. A clone is independent: recording into one copy does not change the other.</li></ul>
+<h2 id="detailed-examples">Detailed examples</h2>
+<p>Keep a per-user activity history and combine both filter fields:</p>
+<pre><code>use public_activity::{Activity, Feed};
+
+let mut feed = Feed::new();
+let id = feed.record(
+    Activity::new("comment.created", 1_700_000_000)
+        .owner("ada")
+        .recipient("grace")
+        .trackable("comment:42")
+        .parameter("post", "7")
+        .parameter("body", "Nice post"),
+);
+assert_eq!(id, 1);
+assert_eq!(feed.by_owner("ada").len(), 1);
+assert_eq!(feed.by_recipient("grace")[0].key, "comment.created");
+assert_eq!(feed.for_owner_and_trackable("ada", "comment:42").len(), 1);
+assert_eq!(feed.all()[0].parameter_value("post"), Some("7"));</code></pre>
+<p>Track a system event that has no owner or trackable:</p>
+<pre><code>use public_activity::{Activity, Feed};
+
+let mut feed = Feed::new();
+feed.record(Activity::new("system.boot", 10));
+assert_eq!(feed.by_key("system.boot").len(), 1);
+assert!(feed.by_owner("ada").is_empty());
+assert!(feed.for_owner_and_trackable("", "").is_empty());</code></pre>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<p>The crate has no error type and no fallible operations. Lookups return <code>Option</code> and feed queries return empty vectors when nothing matches. Empty keys, empty owner strings and empty parameter keys are accepted as ordinary strings; querying for them matches only records that stored the same exact string. Repeated parameters and duplicate activity keys are allowed. Missing optional fields are represented as <code>None</code>, never as an empty string.</p>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>In-memory feed only; no ActiveRecord, database queries, notifications, pagination or serialization.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>In-memory feed only. There is no ActiveRecord integration, database querying, pagination, notification delivery or serialization.</li><li>Queries scan the feed linearly and return new vectors of references.</li><li>Timestamps are caller-supplied values; there is no clock, time-zone handling or ordering by time.</li><li>This is a focused record store, not a full port of every <code>public_activity</code> helper, controller or view concern.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="tests">Tests</h2>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features</code></pre>
+<p>The suite has 13 integration tests and one runnable doctest. The tests cover empty feeds, id assignment, builders, duplicate parameters, insertion-order queries, exact matching, absent fields, clones and equality.</p>
 <h2 id="license">License</h2>
 <p>MIT. See <a href="https://github.com/Bindles/public-activity/blob/main/LICENSE">LICENSE</a>.</p>
     <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/public-activity">Source on GitHub</a></p>

@@ -30,7 +30,7 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 4 min read · Rails gem port</p>
     <h1>omniauth: how it works, and why</h1>
     <p class="sub">OmniAuth-shaped multi-provider authentication core: strategy registry, state and nonce checks, callback parsing.</p>
 <p>OmniAuth-shaped multi-provider authentication for Rust: a strategy registry, state and nonce checks, and callback exchange over a <code>Provider</code> trait.</p>
@@ -66,9 +66,60 @@ params.insert("state".to_string(), "s-1".to_string());
 let auth = registry.callback("mock", &amp;params, &amp;session).unwrap();
 assert_eq!(auth.uid, "uid-1");</code></pre>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li><code>begin</code> returns a <code>Session</code> (provider, state, optional nonce) and the provider URL.</li><li><code>callback</code> requires the parameter <code>state</code> to equal the session state; when a nonce is set, the <code>nonce</code> parameter must match too.</li><li>A duplicate provider name is rejected with <code>AlreadyRegistered</code>.</li><li>Errors are values; nothing panics on missing parameters.</li></ul>
+<ul><li><code>register_provider</code> rejects a provider whose name is already registered with <code>AlreadyRegistered</code> and leaves the existing provider and strategies untouched. When a custom strategy for that name was registered first, it is kept; otherwise a default <code>Strategy::new(name)</code> is added.</li><li><code>register</code> always replaces any strategy with the same name. <code>strategy</code>, <code>request_path</code> and <code>callback_path</code> return <code>None</code> for unregistered names.</li><li><code>begin</code> requires a provider with that name; an unknown name returns <code>MissingProvider</code>. The provider's <code>authorize</code> gets a session with the requested name, state and optional nonce. The caller supplies both <code>state</code> and <code>nonce</code>; the crate does not generate random values.</li><li><code>callback</code> checks run in a fixed order. First <code>name</code> must equal <code>session.provider</code>, otherwise <code>InvalidState</code> is returned. Next the <code>state</code> parameter must equal <code>session.state</code>, otherwise <code>InvalidState</code>. When <code>session.nonce</code> is <code>Some</code>, the <code>nonce</code> parameter must be present and equal, otherwise <code>InvalidNonce</code>; a missing nonce fails just like a wrong one. When <code>session.nonce</code> is <code>None</code>, any callback nonce is ignored.</li><li>After the state and nonce checks pass, the provider is looked up and called. A missing provider at this point returns <code>MissingProvider</code>. The provider receives the callback parameters unchanged, including <code>state</code>, <code>nonce</code>, <code>code</code> and any extra fields.</li><li>Provider errors from <code>authorize</code> or <code>callback</code> propagate as values. <code>Provider</code> is object-safe and stored as <code>Box&lt;dyn Provider&gt;</code>, so one registry can hold several providers.</li><li>Security: generate unpredictable <code>state</code> (and a nonce when the provider supports one), keep the returned <code>Session</code> server-side, bind it to the user's browser session, and discard it after the callback. This crate validates values but does not store sessions, expire them or enforce single use.</li></ul>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<p><code>AuthError</code> implements <code>Display</code> and <code>std::error::Error</code>:</p>
+<div class="table-wrap"><table><thead><tr><th>Variant</th><th>Message</th><th>When it occurs</th></tr></thead><tbody><tr><td><code>UnknownStrategy(String)</code></td><td><code>unknown strategy: &lt;name&gt;</code></td><td>Reserved for strategy lookups; current registry methods return <code>Option</code> or <code>MissingProvider</code>.</td></tr><tr><td><code>MissingProvider(String)</code></td><td><code>no provider for: &lt;name&gt;</code></td><td><code>begin</code> names an unregistered provider, or a validated callback names one.</td></tr><tr><td><code>AlreadyRegistered(String)</code></td><td><code>already registered: &lt;name&gt;</code></td><td><code>register_provider</code> sees a provider with that name.</td></tr><tr><td><code>InvalidState</code></td><td><code>state does not match the session</code></td><td>Callback provider name differs from <code>session.provider</code>, or <code>state</code> is missing or different.</td></tr><tr><td><code>InvalidNonce</code></td><td><code>nonce does not match the session</code></td><td>The session has a nonce and the callback nonce is missing or different.</td></tr><tr><td><code>Provider(String)</code></td><td><code>provider error: &lt;message&gt;</code></td><td>Returned by a provider implementation.</td></tr></tbody></table></div>
+<p>No method panics on missing parameters or failed lookups. Empty state values and duplicate strategy registration are allowed because the caller controls them.</p>
+<h2 id="examples">Examples</h2>
+<p>Check callback failures:</p>
+<pre><code>use omniauth::{AuthError, AuthHash, Provider, Registry, Session};
+use std::collections::HashMap;
+
+struct ProviderOne;
+impl Provider for ProviderOne {
+    fn name(&amp;self) -&gt; &amp;str { "one" }
+    fn authorize(&amp;self, session: &amp;Session) -&gt; Result&lt;String, AuthError&gt; {
+        Ok(format!("/auth/one?state={}", session.state))
+    }
+    fn callback(
+        &amp;self,
+        _params: &amp;HashMap&lt;String, String&gt;,
+        _session: &amp;Session,
+    ) -&gt; Result&lt;AuthHash, AuthError&gt; {
+        Ok(AuthHash::new("one", "uid-1"))
+    }
+}
+
+let mut registry = Registry::new();
+registry.register_provider(Box::new(ProviderOne)).unwrap();
+let (session, _) = registry
+    .begin("one", "state-1", Some("nonce-1".to_string()))
+    .unwrap();
+let mut params = HashMap::new();
+params.insert("state".to_string(), "state-1".to_string());
+assert_eq!(
+    registry.callback("one", &amp;params, &amp;session),
+    Err(AuthError::InvalidNonce)
+);
+params.insert("nonce".to_string(), "nonce-1".to_string());
+assert_eq!(
+    registry.callback("one", &amp;params, &amp;session).unwrap().uid,
+    "uid-1"
+);</code></pre>
+<p>Use an existing strategy and collect profile fields:</p>
+<pre><code>use omniauth::{AuthHash, Strategy};
+
+let strategy = Strategy::new("github");
+assert_eq!(strategy.request_path, "/auth/github");
+assert_eq!(strategy.callback_path, "/auth/github/callback");
+let hash = AuthHash::new("github", "42")
+    .with_info("name", "Ada")
+    .with_credential("token", "t-1")
+    .with_extra("raw", "payload");
+assert_eq!(hash.info.get("name").map(String::as_str), Some("Ada"));</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No HTTP redirects, middleware or Rails routes. The caller sends the redirect and passes callback parameters in.</li><li>No provider-specific strategies are bundled; implement <code>Provider</code> for each identity service.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>No HTTP redirects, middleware, Rails routes, session store, state/nonce generation, PKCE helpers or token exchange logic.</li><li>No provider-specific strategies are bundled; implement <code>Provider</code> for each identity service.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
 <p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/omniauth">omniauth guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/omniauth">source on GitHub</a>, or the <a href="https://github.com/Bindles/omniauth/archive/refs/heads/main.tar.gz">source archive</a>.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/omniauth">Read the omniauth guide</a> · <a href="https://github.com/Bindles/omniauth">Source on GitHub</a></p>

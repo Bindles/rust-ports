@@ -40,7 +40,7 @@
       <a href="https://github.com/Bindles/ransack/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
-    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#query-syntax">Query syntax</a> · <a href="#predicates">Predicates</a> · <a href="#sorting">Sorting</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#query-syntax">Query syntax</a> · <a href="#predicates">Predicates</a> · <a href="#sorting">Sorting</a> · <a href="#builder-and-edge-cases">Builder and edge cases</a> · <a href="#error-handling">Error handling</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
 <p>Ransack-shaped search, filtering and sorting for Rust. Parses <code>q[...]</code> query strings into conditions and sorts, then applies them to JSON records in memory.</p>
 <p><strong>Ports:</strong> the query side of the <a href="https://github.com/activerecord-hackery/ransack">ransack</a> gem (predicates, <code>_or_</code> field groups, <code>q[s]</code> sorting).</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
@@ -77,12 +77,30 @@ assert_eq!(manual.apply(&amp;records).len(), 2);</code></pre>
 <p>Missing fields behave like JSON <code>null</code>. Dotted paths (<code>author.name</code>) traverse nested objects; a non-object intermediate makes the path missing. Conditions are AND-ed. Null/missing never match <code>eq</code>, <code>not_eq</code>, <code>cont</code> variants, range predicates or <code>in</code>/<code>not_in</code>.</p>
 <h2 id="sorting">Sorting</h2>
 <p>Filtering runs first; then matches are sorted stably by each key in order. Value rank: <code>null/missing &lt; bool &lt; number &lt; string &lt; other</code> (arrays compare element-wise, objects by JSON text). <code>desc</code> reverses the comparison, so missing values sort first ascending and last descending. No sorts keeps original order.</p>
+<h2 id="builder-and-edge-cases">Builder and edge cases</h2>
+<p><code>Ransack::new()</code> plus <code>condition</code>, <code>or_condition</code> and <code>sort</code> are unchecked builders: they accept field names and value strings verbatim without parsing or validation. Missing fields behave as JSON null, so a condition on an empty-string field name matches only a record with an empty key; an <code>or_condition</code> with an empty field list matches nothing; sorting by a missing field keeps stable input order.</p>
+<ul><li>Conditions keep the order they are first seen; repeated parameters or array form values for the same expression are joined with commas in encounter order before evaluation.</li><li>Field paths may contain Unicode; <code>i_cont</code> folds ASCII letters only and compares non-ASCII bytes exactly, and an empty needle matches every string field for <code>i_cont</code>/<code>cont</code>.</li><li>Numeric equality and range predicates handle signed 64-bit, unsigned 64-bit and decimal numbers without overflowing: integer targets use exact integer comparisons first and fall back to <code>f64</code> for decimals or exponents.</li><li>Sorting is stable; arrays compare element by element with shorter arrays first, objects compare by compact JSON text, and missing/null values rank below booleans, numbers, strings and arrays/objects.</li><li><code>RansackError</code> implements <code>Error</code> and <code>Display</code>; parser failures return <code>UnknownPredicate(suffix)</code> or <code>InvalidQuery(message)</code> with the offending text.</li></ul>
+<h2 id="error-handling">Error handling</h2>
+<pre><code>use ransack::{Ransack, RansackError};
+
+assert_eq!(
+    Ransack::parse("q[title_bogus]=x"),
+    Err(RansackError::UnknownPredicate("bogus".to_string()))
+);
+assert!(matches!(
+    Ransack::parse("q[title_cont=x"),
+    Err(RansackError::InvalidQuery(_))
+));
+let query = Ransack::parse("q[title_eq]=Hello&amp;page=2").unwrap();
+assert_eq!(query.conditions().len(), 1);
+assert!(query.sorts().is_empty());</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>In-memory only over <code>serde_json::Value</code>; no SQL or ActiveRecord scope builder.</li><li>Unknown predicates are <code>RansackError::UnknownPredicate</code>; malformed keys, empty fields, missing predicates and bad sort directions are <code>RansackError::InvalidQuery</code>.</li><li>Ransack's <code>g</code>/<code>m</code> grouping and <code>matches</code>/<code>does_not_match</code> predicates are not implemented; <code>_or_</code> groups cover the common case.</li><li><code>i_cont</code> folds ASCII only (Unicode case folding is not performed).</li><li><code>in</code>/<code>not_in</code> drop empty tokens (so <code>id_in=</code> matches nothing and <code>id_not_in=</code> matches every present non-null value).</li><li>Empty predicate suffix (<code>q[title_]=x</code>) reports <code>UnknownPredicate("")</code>.</li></ul>
 <h2 id="tests">Tests</h2>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features</code></pre>
+<p>The suite covers parsing and evaluation of every predicate, string/number/ boolean equality rules, ASCII-only <code>i_cont</code> including multibyte input, comparison and numeric boundaries (<code>i64::MIN</code>, <code>u64::MAX</code>, decimals), array and repeated parameters, null/present/blank and OR groups, dotted paths, sorting by rank and stability, builder behavior, Unicode fields, malformed queries, <code>apply_owned</code> and input immutability.</p>
 <h2 id="license">License</h2>
 <p>MIT. See <a href="https://github.com/Bindles/ransack/blob/main/LICENSE">LICENSE</a>.</p>
     <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/ransack">Source on GitHub</a></p>

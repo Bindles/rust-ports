@@ -40,7 +40,7 @@
       <a href="https://github.com/Bindles/carrierwave/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
-    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#errors-and-edge-cases">Errors and edge cases</a> · <a href="#examples">Examples</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
 <p>File uploader core for Rust, shaped like the <code>carrierwave</code> gem: filename sanitizing, store directories, paths, URLs, named versions and a <code>Storage</code> trait.</p>
 <p><strong>Ports:</strong> the <code>carrierwave</code> gem.</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
@@ -60,15 +60,61 @@ assert_eq!(stored.filename, "My_Photo.PNG");
 assert_eq!(stored.url, "/uploads/avatars/My_Photo.PNG");
 assert_eq!(storage.retrieve("avatars/My_Photo.PNG"), Some(&amp;[1, 2, 3][..]));</code></pre>
 <h2 id="api">API</h2>
-<ul><li><code>Uploader::new(store_dir)</code>, <code>sanitize_filename</code>, <code>filename</code>, <code>path</code>, <code>store</code>, <code>store_version</code>, <code>retrieve</code>, <code>remove</code>, <code>url</code>.</li><li><code>UploadedFile { filename, data, content_type }</code> with <code>new</code> and <code>with_content_type</code>.</li><li><code>Storage</code> trait: <code>store</code>, <code>retrieve</code>, <code>delete</code>, <code>url</code>; <code>MemoryStorage</code> implements it in memory.</li><li><code>Transform</code>: <code>Resize</code>, <code>Crop</code>, <code>Rotate</code> recorded on <code>StoredFile</code> versions.</li><li><code>UploaderError</code>: <code>EmptyFilename</code>, <code>InvalidFilename</code>, <code>EmptyFile</code>.</li></ul>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Kind</th><th>Description</th></tr></thead><tbody><tr><td><code>UploadedFile::new(filename, data)</code></td><td>constructor</td><td>Create an uploaded file from a filename and bytes. <code>data</code> accepts <code>Vec&lt;u8&gt;</code> or anything convertible into it. <code>content_type</code> starts as <code>None</code>.</td></tr><tr><td><code>UploadedFile::with_content_type(self, type)</code></td><td>builder</td><td>Set the optional MIME content type and return the file.</td></tr><tr><td><code>UploadedFile</code></td><td>struct</td><td>Public fields <code>filename: String</code>, <code>data: Vec&lt;u8&gt;</code> and <code>content_type: Option&lt;String&gt;</code>.</td></tr><tr><td><code>Transform</code></td><td>enum</td><td><code>Resize(u32, u32)</code>, <code>Crop(u32, u32)</code> and <code>Rotate(u32)</code>. Recorded on stored versions; bytes are never changed.</td></tr><tr><td><code>StoredFile</code></td><td>struct</td><td>Public fields <code>filename</code>, <code>path</code>, <code>url</code> and <code>transform: Option&lt;Transform&gt;</code>.</td></tr><tr><td><code>Uploader::new(store_dir)</code></td><td>constructor</td><td>Create an uploader with a directory prefix. Accepts <code>&amp;str</code> or <code>String</code>.</td></tr><tr><td><code>Uploader::sanitize_filename(name)</code></td><td>associated function</td><td>Validate and clean one filename.</td></tr><tr><td><code>Uploader::filename(&amp;self, original)</code></td><td>method</td><td>Sanitize an original filename with the default rules.</td></tr><tr><td><code>Uploader::path(&amp;self, filename)</code></td><td>method</td><td>Build the relative path from <code>store_dir</code> and a filename.</td></tr><tr><td><code>Uploader::store(&amp;self, storage, file)</code></td><td>method</td><td>Sanitize and store a file without a transform. Rejects empty files and unsafe names.</td></tr><tr><td><code>Uploader::store_version(&amp;self, storage, file, version, transform)</code></td><td>method</td><td>Store a named version with a recorded transform.</td></tr><tr><td><code>Uploader::retrieve(&amp;self, storage, original)</code></td><td>method</td><td>Validate <code>original</code> and return stored bytes, if present.</td></tr><tr><td><code>Uploader::remove(&amp;self, storage, original)</code></td><td>method</td><td>Validate <code>original</code>, delete its file and return whether it existed.</td></tr><tr><td><code>Uploader::url(&amp;self, storage, original)</code></td><td>method</td><td>Validate <code>original</code> and build its public URL.</td></tr><tr><td><code>Storage</code></td><td>trait</td><td>Backend methods <code>store</code>, <code>retrieve</code>, <code>delete</code> and <code>url</code>.</td></tr><tr><td><code>MemoryStorage</code></td><td>struct</td><td>In-memory <code>Storage</code> implementation. Derives <code>Default</code>, <code>Clone</code>, <code>Debug</code>, <code>PartialEq</code> and <code>Eq</code>.</td></tr><tr><td><code>UploaderError</code></td><td>enum</td><td><code>EmptyFilename</code>, <code>InvalidFilename</code> and <code>EmptyFile</code>.</td></tr></tbody></table></div>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>Filenames keep ASCII letters, digits, <code>.</code>, <code>_</code> and <code>-</code>; other characters become <code>_</code>.</li><li>Names with <code>/</code>, <code>\</code>, <code>..</code>, <code>.</code> or empty names are rejected with <code>InvalidFilename</code> or <code>EmptyFilename</code>.</li><li>Empty files are rejected with <code>EmptyFile</code>. Versions add <code>_&lt;version&gt;</code> before the extension.</li><li><code>MemoryStorage</code> serves files at <code>/uploads/&lt;path&gt;</code>.</li></ul>
+<ul><li><code>sanitize_filename</code> rejects an empty string with <code>EmptyFilename</code>. It rejects <code>.</code> and any name containing <code>/</code>, <code>\</code> or the substring <code>..</code> with <code>InvalidFilename</code>; this includes names such as <code>photo..png</code>.</li><li>Every other character outside ASCII letters, digits, <code>.</code>, <code>_</code> and <code>-</code> becomes <code>_</code>. This applies to spaces, punctuation and non-ASCII characters, so <code>résumé.pdf</code> becomes <code>r_sum_.pdf</code> and hidden files such as <code>.gitignore</code> remain valid.</li><li>Sanitization is deterministic and does not trim trailing dots or spaces because those characters are already mapped to <code>_</code>.</li><li><code>Uploader::new</code> accepts any directory string. <code>path</code> trims leading and trailing <code>/</code> from <code>store_dir</code>. An empty directory, <code>/</code> or <code>///</code> produces just the filename; <code>/avatars/</code> and <code>avatars//</code> both produce <code>avatars/&lt;filename&gt;</code>. The caller must supply a safe directory if it comes from untrusted input.</li><li><code>store</code> checks for an empty byte vector first (<code>EmptyFile</code>), then sanitizes the filename, then stores the bytes. Storing the same path again overwrites the previous bytes.</li><li><code>store_version</code> checks the file bytes first (<code>EmptyFile</code>), then checks the version name, then sanitizes the original filename. A version is rejected with <code>InvalidFilename</code> when it is blank, equals <code>.</code>, contains <code>/</code>, <code>\</code>, <code>..</code> or a control character.</li><li>A version name is inserted before the final extension: <code>photo.png</code> plus <code>thumb</code> becomes <code>photo_thumb.png</code>, and <code>archive.tar.gz</code> becomes <code>archive.tar_thumb.gz</code>. Names without an extension, or with an empty stem such as <code>.profile</code>, append <code>_&lt;version&gt;</code> instead (<code>avatar_small</code>, <code>.profile_thumb</code>).</li><li><code>store</code> and <code>store_version</code> return <code>StoredFile</code> with the final filename, relative path, backend URL and optional transform. The transform is metadata only; bytes are stored unchanged.</li><li><code>retrieve</code>, <code>remove</code> and <code>url</code> sanitize the supplied original name with the same rules as <code>store</code>. A lookup works with both the original name and the safe stored name, and unsafe names return the same errors as storing.</li><li><code>MemoryStorage</code> serves files at <code>/uploads/&lt;path&gt;</code> and implements overwrite, retrieve and delete semantics on a <code>HashMap</code>.</li></ul>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<p><code>UploaderError</code> implements <code>Display</code> and <code>std::error::Error</code>:</p>
+<div class="table-wrap"><table><thead><tr><th>Variant</th><th>Message</th><th>When it occurs</th></tr></thead><tbody><tr><td><code>EmptyFilename</code></td><td><code>filename is empty</code></td><td>The filename is an empty string.</td></tr><tr><td><code>InvalidFilename</code></td><td><code>filename is not safe</code></td><td>The filename is <code>.</code>, contains <code>/</code>, <code>\</code> or <code>..</code>; or a version is blank, <code>.</code>, has a path separator, <code>..</code> or a control character.</td></tr><tr><td><code>EmptyFile</code></td><td><code>file has no bytes</code></td><td><code>store</code> or <code>store_version</code> receives <code>data</code> with length 0.</td></tr></tbody></table></div>
+<p>Validation runs before anything is written, so a failed store leaves storage unchanged. An uploader with a slash-only store directory stores at the root of the backend. Removing or retrieving an absent file is not an error: <code>retrieve</code> returns <code>Ok(None)</code> and <code>remove</code> returns <code>Ok(false)</code>.</p>
+<h2 id="examples">Examples</h2>
+<p>Store versions with transforms:</p>
+<pre><code>use carrierwave::{MemoryStorage, Transform, UploadedFile, Uploader};
+
+let uploader = Uploader::new("images");
+let mut storage = MemoryStorage::default();
+let file = UploadedFile::new("photo.png", vec![7, 8]);
+let thumb = uploader
+    .store_version(&amp;mut storage, &amp;file, "thumb", Transform::Resize(100, 100))
+    .unwrap();
+assert_eq!(thumb.filename, "photo_thumb.png");
+assert_eq!(thumb.path, "images/photo_thumb.png");
+assert_eq!(thumb.transform, Some(Transform::Resize(100, 100)));
+
+let original = uploader.store(&amp;mut storage, &amp;file).unwrap();
+assert_eq!(original.path, "images/photo.png");
+assert_eq!(uploader.retrieve(&amp;storage, "photo.png").unwrap(), Some(&amp;[7, 8][..]));
+assert!(uploader.remove(&amp;mut storage, "photo.png").unwrap());
+assert!(!uploader.remove(&amp;mut storage, "photo.png").unwrap());</code></pre>
+<p>Reject unsafe input:</p>
+<pre><code>use carrierwave::{UploadedFile, Uploader, UploaderError};
+
+assert_eq!(
+    Uploader::sanitize_filename("../secret"),
+    Err(UploaderError::InvalidFilename)
+);
+assert_eq!(
+    Uploader::new("files").path("a.txt"),
+    "files/a.txt"
+);
+assert_eq!(
+    Uploader::new("/").path("a.txt"),
+    "a.txt"
+);
+assert_eq!(
+    Uploader::new("files").store(
+        &amp;mut carrierwave::MemoryStorage::default(),
+        &amp;UploadedFile::new("a.txt", Vec::new())
+    ),
+    Err(UploaderError::EmptyFile)
+);</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No image processing: transforms are metadata only and bytes are stored unchanged.</li><li>No background processing, ORM mounting, fog/S3 adapters or content-type sniffing. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>No image processing: <code>Transform</code> is metadata and bytes are stored unchanged.</li><li>No background processing, ORM mounting, fog/S3 adapters, content-type sniffing, image dimensions or remote storage.</li><li>No configurable filename rules or per-version uploaders.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="tests">Tests</h2>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features</code></pre>
+<p>Tests cover filename sanitization, traversal rejection, slash-only and trimmed store directories, version naming for multi-dot and hidden files, every transform variant, empty files, invalid versions, overwrites, delete semantics, validation on retrieve/remove/url, arbitrary bytes, content types and error display.</p>
 <h2 id="license">License</h2>
 <p>MIT. See <a href="https://github.com/Bindles/carrierwave/blob/main/LICENSE">LICENSE</a>.</p>
     <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/carrierwave">Source on GitHub</a></p>

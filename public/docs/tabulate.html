@@ -105,7 +105,7 @@ fn main() {
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features</code></pre>
-<p>The suite (34 integration tests plus 3 doctests) pins the output of all six formats for the sample table, covers headerless and header-only tables, empty and zero-width tables, all alignment overrides and their interaction, mismatch errors and their row numbers, HTML escaping, numeric detection edge cases, Pipe marker widths, grid borders, single-column tables, Unicode and emoji widths, trailing padding, and builder copy semantics.</p>
+<p>The suite (36 integration tests plus 3 doctests) pins the output of all six formats for the sample table, covers headerless and header-only tables, empty and zero-width tables, <code>Table::default</code> and free-function empty-header slices, all alignment overrides and their interaction, mismatch errors and their row numbers, HTML escaping, numeric detection edge cases, Pipe marker widths, grid borders, single-column tables, Unicode and emoji widths, trailing padding, and builder copy semantics.</p>
 <h2 id="license">License</h2>
 <p>MIT. See <a href="https://github.com/Bindles/tabulate/blob/main/LICENSE">LICENSE</a>.</p>
     <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/tabulate">Source on GitHub</a></p>

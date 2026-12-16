@@ -30,7 +30,7 @@
 
 <main id="main">
   <article class="post">
-    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <p class="meta">2026-12-16 · 4 min read · Rails gem port</p>
     <h1>httparty: how it works, and why</h1>
     <p class="sub">HTTP client core shaped like the httparty gem: request building, headers, basic auth and redirects over a Transport trait.</p>
 <p>HTTP client core for Rust, shaped like the <code>httparty</code> gem: request building, shared headers, basic auth and redirects over a pluggable <code>Transport</code> trait.</p>
@@ -59,9 +59,64 @@ let response = Client::new()
     .unwrap();
 assert_eq!(response.status, 200);</code></pre>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul><li>The default redirect limit is 5. <code>301</code>, <code>302</code>, <code>303</code>, <code>307</code> and <code>308</code> are followed.</li><li>A <code>303</code> response switches the next request to <code>GET</code> and drops the body; other redirects keep the method and body.</li><li>Headers are cloned for each request. Basic auth sets the <code>Authorization</code> header from <code>user:password</code> with standard base64.</li><li>Redirect <code>Location</code> lookup is case-insensitive. Missing header returns <code>MissingLocation</code>.</li></ul>
+<ul><li>Default headers are cloned for each request attempt, including every redirect hop. Changing a request inside <code>Transport</code> never changes the client's stored headers.</li><li>Basic auth computes standard base64 over the UTF-8 bytes of <code>user:password</code>. The <code>Authorization</code> header is <code>Basic &lt;token&gt;</code>. If default headers already contain an <code>Authorization</code> key in any letter case, those keys are removed for that request and replaced by the basic auth header.</li><li>Header names added with <code>Client::header</code> are stored exactly as written; adding the same spelling again replaces the value. Header lookup inside the client for <code>Authorization</code> is case-insensitive only for the basic auth override described above.</li><li>The redirect statuses are <code>301</code>, <code>302</code>, <code>303</code>, <code>307</code> and <code>308</code>. All other statuses, including <code>300</code>, <code>304</code>, <code>305</code> and <code>306</code>, return the response unchanged without following a <code>Location</code> header.</li><li>A <code>303</code> redirect changes the next request method to <code>GET</code> and drops the body. The other redirect statuses keep the original method and body on the next hop.</li><li>The <code>Location</code> header name is matched without regard to case. Leading and trailing whitespace is trimmed from its value. A missing, empty or whitespace-only value returns <code>HttpError::MissingLocation</code>.</li><li>The redirect limit defaults to 5 and may be set to 0. The limit is checked before the <code>Location</code> lookup: once the number of followed redirects equals the limit, another redirect returns <code>HttpError::TooManyRedirects</code> even if that response lacks a usable <code>Location</code> header. A limit of 5 allows five redirect hops followed by a final response.</li><li>A transport error stops the loop and is returned unchanged as <code>HttpError::Network</code>.</li><li>The <code>Location</code> value is used verbatim as the next URL. Relative URLs are not resolved against the previous URL.</li></ul>
+<h2 id="errors-and-edge-cases">Errors and edge cases</h2>
+<p><code>HttpError</code> implements <code>Display</code> and <code>std::error::Error</code>:</p>
+<div class="table-wrap"><table><thead><tr><th>Variant</th><th>Message</th><th>When it occurs</th></tr></thead><tbody><tr><td><code>Network(String)</code></td><td><code>network error: &lt;message&gt;</code></td><td>Returned by <code>Transport::send</code> on any hop.</td></tr><tr><td><code>TooManyRedirects</code></td><td><code>too many redirects</code></td><td>A further redirect arrives after the configured limit is reached.</td></tr><tr><td><code>MissingLocation</code></td><td><code>redirect response has no Location header</code></td><td>A redirect response has no <code>Location</code> header or its value is blank.</td></tr></tbody></table></div>
+<p>The client does not panic on any input. Empty credentials are valid (<code>":"</code> encodes as <code>Og==</code>), bodies are optional for any method, and a redirect response with an empty body is still inspected for headers.</p>
+<h2 id="examples">Examples</h2>
+<p>Use basic auth and a default header:</p>
+<pre><code>use httparty::{Client, HttpError, Request, Response, Transport};
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+struct Capture(RefCell&lt;Vec&lt;Request&gt;&gt;);
+
+impl Transport for Capture {
+    fn send(&amp;self, request: &amp;Request) -&gt; Result&lt;Response, HttpError&gt; {
+        self.0.borrow_mut().push(request.clone());
+        Ok(Response {
+            status: 200,
+            headers: HashMap::new(),
+            body: "ok".to_string(),
+        })
+    }
+}
+
+let transport = Capture(RefCell::new(Vec::new()));
+let response = Client::new()
+    .header("Accept", "application/json")
+    .basic_auth("user", "pass")
+    .get(&amp;transport, "https://example.test/posts")
+    .unwrap();
+assert_eq!(response.status, 200);
+assert_eq!(
+    transport.0.borrow()[0].headers.get("Authorization").map(String::as_str),
+    Some("Basic dXNlcjpwYXNz")
+);</code></pre>
+<p>Follow a redirect chain:</p>
+<pre><code>use httparty::{Client, HttpError, Request, Response, Transport};
+use std::collections::HashMap;
+
+struct Redirects;
+impl Transport for Redirects {
+    fn send(&amp;self, request: &amp;Request) -&gt; Result&lt;Response, HttpError&gt; {
+        if request.url.ends_with("/old") {
+            let mut headers = HashMap::new();
+            headers.insert("Location".to_string(), "https://example.test/new".to_string());
+            Ok(Response { status: 302, headers, body: String::new() })
+        } else {
+            Ok(Response { status: 200, headers: HashMap::new(), body: "done".to_string() })
+        }
+    }
+}
+
+let response = Client::new()
+    .get(&amp;Redirects, "https://example.test/old")
+    .unwrap();
+assert_eq!(response.body, "done");</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul><li>No built-in socket transport, TLS, cookies, multipart upload or JSON decoding. Implement <code>Transport</code> with your HTTP stack.</li><li>No timeout or retry logic. Zero runtime dependencies. MSRV 1.85.</li></ul>
+<ul><li>No built-in socket transport, TLS, cookies, multipart upload, connection pooling or JSON decoding. Implement <code>Transport</code> with your HTTP stack.</li><li>No timeout, retry, proxy, relative-URL resolution or request/response compression logic.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
 <p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/httparty">httparty guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/httparty">source on GitHub</a>, or the <a href="https://github.com/Bindles/httparty/archive/refs/heads/main.tar.gz">source archive</a>.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/httparty">Read the httparty guide</a> · <a href="https://github.com/Bindles/httparty">Source on GitHub</a></p>
