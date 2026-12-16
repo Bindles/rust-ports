@@ -9,6 +9,9 @@ no JavaScript, no tracking, no external assets, no client-side routing.
 
 Part of [#rustports](https://github.com/Bindles/bindles#rust-ports-rustports).
 
+The Rails-to-Rust port backlog, wave plan and status live in
+[WORKLOAD.md](WORKLOAD.md).
+
 ## Live site
 
 <https://bindles-rust-ports-7k5h3q.freebuff.site>
