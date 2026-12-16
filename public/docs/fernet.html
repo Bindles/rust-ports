@@ -23,7 +23,7 @@
       <a href="/map">Map</a>
       <a href="/docs/" aria-current="page">Docs</a>
       <a href="/blog/">Blog</a>
-      <a class="btn small" href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/fernet">GitHub</a>
+      <a class="btn small" href="https://github.com/Bindles/fernet">GitHub</a>
     </nav>
   </div>
 </header>
@@ -34,10 +34,10 @@
     <h1>fernet</h1>
     <p class="sub">Authenticated symmetric tokens (Fernet specification: AES-128-CBC + HMAC-SHA256) shaped like cryptography.fernet.</p>
     <p class="sub" style="font-size:.95rem">
-      <a href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/fernet">GitHub</a> ·
-      <a href="https://github.com/Bindles/rails-ports/blob/main/python-ports/crates/fernet/README.md">README</a> ·
+      <a href="https://github.com/Bindles/fernet">GitHub</a> ·
+      <a href="https://github.com/Bindles/fernet#readme">README</a> ·
       <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/blog/fernet-how-and-why">How and why</a> ·
-      <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/packages/fernet.tar.gz.base64.txt">Source archive</a> ·
+      <a href="https://github.com/Bindles/fernet/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
     <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour">Behaviour</a> · <a href="#interoperability">Interoperability</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
@@ -107,8 +107,8 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features</code></pre>
 <p>19 integration tests plus 2 doctests cover key parsing and generation, round trips for lengths 0 to 65,537 and arbitrary binary data, token layout checked independently with raw HMAC/AES primitives, base64 padding patterns, the Python <code>cryptography</code> token and deterministic fixed vector, bit-flip tampering at every byte of a token, malformed base64, correctly signed tokens with bad version/length/padding, wrong keys, TTL boundaries, future timestamps, huge TTLs, <code>extract_timestamp</code>, <code>decrypt_any_key</code>, and error formatting.</p>
 <h2 id="license">License</h2>
-<p>MIT. See <a href="https://github.com/Bindles/rails-ports/blob/main/python-ports/LICENSE">LICENSE</a>.</p>
-    <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/fernet">Source on GitHub</a></p>
+<p>MIT. See <a href="https://github.com/Bindles/fernet/blob/main/LICENSE">LICENSE</a>.</p>
+    <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/fernet">Source on GitHub</a></p>
   </article>
 </main>
 

@@ -23,7 +23,7 @@
       <a href="/map">Map</a>
       <a href="/docs/">Docs</a>
       <a href="/blog/" aria-current="page">Blog</a>
-      <a class="btn small" href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/fernet">GitHub</a>
+      <a class="btn small" href="https://github.com/Bindles/fernet">GitHub</a>
     </nav>
   </div>
 </header>
@@ -87,8 +87,8 @@ fn main() {
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li><strong>Expired variant.</strong> Python's <code>cryptography</code> raises <code>InvalidToken</code> for expired tokens; this port returns <code>FernetError::Expired</code>.</li><li><strong>Unsigned timestamps.</strong> Timestamps are <code>u64</code> seconds; pre-epoch timestamps are not representable (<code>encrypt_at</code> takes <code>u64</code>).</li><li><strong>Unpadded input accepted.</strong> Decoding accepts unpadded base64 tokens and keys; Python's <code>Fernet</code> requires padded tokens. Encoding always emits padding, like Python.</li><li><strong>No <code>MultiFernet</code> type.</strong> Use <code>decrypt_any_key(&amp;keys, token)</code> to try keys in order (no re-encryption-on-rotation helper).</li><li><strong>No key or plaintext zeroization.</strong> The <code>zeroize</code> dependency is not used, so key bytes and decrypted buffers are not wiped when dropped.</li><li><strong>No token size limit.</strong> A very large token string is base64-decoded into memory before its length is checked.</li><li><strong>Not async.</strong> The API is synchronous and CPU-bound; call it from a blocking task in async servers.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/fernet">fernet guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/fernet">source on GitHub</a>, or the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/packages/fernet.tar.gz.base64.txt">source archive</a>.</p>
-    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/fernet">Read the fernet guide</a> · <a href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/fernet">Source on GitHub</a></p>
+<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/fernet">fernet guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/fernet">source on GitHub</a>, or the <a href="https://github.com/Bindles/fernet/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/fernet">Read the fernet guide</a> · <a href="https://github.com/Bindles/fernet">Source on GitHub</a></p>
   </article>
 </main>
 
