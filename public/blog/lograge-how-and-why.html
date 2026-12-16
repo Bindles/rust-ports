@@ -23,7 +23,7 @@
       <a href="/map">Map</a>
       <a href="/docs/">Docs</a>
       <a href="/blog/" aria-current="page">Blog</a>
-      <a class="btn small" href="https://github.com/Bindles">GitHub</a>
+      <a class="btn small" href="https://github.com/Bindles/lograge">GitHub</a>
     </nav>
   </div>
 </header>
@@ -34,36 +34,25 @@
     <h1>lograge: how it works, and why</h1>
     <p class="sub">Single-line request logs shaped like the lograge gem: base fields, parameter filtering, custom fields and level mapping.</p>
 <p>Single-line request logging for Rust, shaped like the <code>lograge</code> gem: base fields in fixed order, param filtering, custom fields, quoting and status-based levels.</p>
-<p><strong>Ports:</strong> the <code>lograge</code> gem. Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
+<p><strong>Ports:</strong> the <code>lograge</code> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
 <p>Single-line request logs shaped like the lograge gem: base fields, parameter filtering, custom fields and level mapping. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
 <h2 id="quick-start">Quick start</h2>
-<pre><code class="language-rust">use lograge::{LogLevel, Lograge, RequestLog};
+<pre><code>use lograge::{LogLevel, Lograge, RequestLog};
 
-let request = RequestLog::new(&quot;GET&quot;, &quot;/posts&quot;, 200, 12)
-    .remote_ip(&quot;1.2.3.4&quot;)
-    .request_id(&quot;req-1&quot;);
-let output = Lograge::new().filter_param(&quot;password&quot;).format(&amp;request);
+let request = RequestLog::new("GET", "/posts", 200, 12)
+    .remote_ip("1.2.3.4")
+    .request_id("req-1");
+let output = Lograge::new().filter_param("password").format(&amp;request);
 assert_eq!(output.level, LogLevel::Info);
-assert!(output.line.contains(&quot;method=GET path=/posts status=200&quot;));
-</code></pre>
-<h2 id="why">Why</h2>
-<p>lograge keeps the original workflow in one small crate with no runtime dependencies. Errors are values, not exceptions, and every public item has a test.</p>
+assert!(output.line.contains("method=GET path=/posts status=200"));</code></pre>
 <h2 id="behaviour-notes">Behaviour notes</h2>
-<ul>
-<li>Base fields appear in this order: <code>method</code>, <code>path</code>, <code>status</code>, <code>duration_ms</code>, optional <code>remote_ip</code>, optional <code>request_id</code>, then <code>params</code> when any exist.</li>
-<li>Filtered params print as <code>[FILTERED]</code>; params are joined as <code>key=value</code> pairs and kept in input order.</li>
-<li>Values with spaces, quotes, <code>=</code>, backslashes or no characters are wrapped in double quotes; quotes, backslashes and newlines are escaped.</li>
-<li>Custom fields come after base fields. <code>include_base(false)</code> prints only custom fields.</li>
-</ul>
+<ul><li>Base fields appear in this order: <code>method</code>, <code>path</code>, <code>status</code>, <code>duration_ms</code>, optional <code>remote_ip</code>, optional <code>request_id</code>, then <code>params</code> when any exist.</li><li>Filtered params print as <code>[FILTERED]</code>; params are joined as <code>key=value</code> pairs and kept in input order.</li><li>Values with spaces, quotes, <code>=</code>, backslashes or no characters are wrapped in double quotes; quotes, backslashes and newlines are escaped.</li><li>Custom fields come after base fields. <code>include_base(false)</code> prints only custom fields.</li></ul>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
-<ul>
-<li>No logger backend, Rails middleware, controller params or JSON formatter trait. The caller writes the line.</li>
-<li>Zero runtime dependencies. MSRV 1.85.</li>
-</ul>
+<ul><li>No logger backend, Rails middleware, controller params or JSON formatter trait. The caller writes the line.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/lograge">lograge guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/rails-ports/tree/main/crates/lograge">source on GitHub</a>, or the <a href="/packages/lograge.tar.gz.base64.txt">source archive</a>.</p>
-    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/lograge">Read the lograge guide</a> · <a href="https://github.com/Bindles/rails-ports/tree/main/crates/lograge">Source on GitHub</a></p>
+<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/lograge">lograge guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/lograge">source on GitHub</a>, or the <a href="https://github.com/Bindles/lograge/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/lograge">Read the lograge guide</a> · <a href="https://github.com/Bindles/lograge">Source on GitHub</a></p>
   </article>
 </main>
 

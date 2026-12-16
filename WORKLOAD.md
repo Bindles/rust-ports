@@ -13,7 +13,7 @@ boards now live in the two workspaces:
   guide and how-and-why post.
 
 Current site totals (16 December 2026): **106 new port records**
-(67 Rails gems including 22 extra Rails ports, and 39 Python
+(67 Rails gems including 6 extra Rails ports, and 39 Python
 packages), plus the four earlier crates and the Go auth port; **110 guides**
 (including the earlier guides), **112 posts**, **231 pages** and
 **106 source archives**.
@@ -85,7 +85,7 @@ site.
 ## What is not done
 
 - No crate is published to crates.io. Standalone repository creation for the
-  16 pending standalone repositories (16 Rails,
+  7 pending standalone repositories (7 Rails,
   0 Python) waits behind GitHub's repository creation limit;
   their source lives in `rails-ports` and all links point there until the
   repositories exist.
