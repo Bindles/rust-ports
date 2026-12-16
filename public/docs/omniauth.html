@@ -72,7 +72,9 @@ let mut registry = Registry::new();
 registry.register_provider(Box::new(Mock)).unwrap();
 let (session, url) = registry.begin(&quot;mock&quot;, &quot;s-1&quot;, None).unwrap();
 assert_eq!(url, &quot;/auth/mock?state=s-1&quot;);
-let auth = registry.callback(&quot;mock&quot;, &amp;HashMap::new(), &amp;session).unwrap();
+let mut params = HashMap::new();
+params.insert(&quot;state&quot;.to_string(), &quot;s-1&quot;.to_string());
+let auth = registry.callback(&quot;mock&quot;, &amp;params, &amp;session).unwrap();
 assert_eq!(auth.uid, &quot;uid-1&quot;);
 </code></pre>
 <h2 id="api">API</h2>

@@ -57,8 +57,8 @@ assert!(recorder.play(&amp;request).is_err());
 <ul>
 <li><code>play</code> returns the response of the first unused matching interaction and marks it used. If all matches are used it returns <code>Exhausted</code>; with no match it returns <code>NoMatch</code>.</li>
 <li>An empty matcher list defaults to <code>Method</code> and <code>Uri</code>. <code>Method</code> comparison ignores case; <code>Headers</code> compares the full header map.</li>
-<li><code>Once</code> records only when the cassette is empty; <code>None</code> never records; <code>NewEpisodes</code> appends; <code>All</code> clears earlier interactions before the first new record.</li>
-<li><code>filter_header(name)</code> removes that header (case-insensitive) from stored requests and responses.</li>
+<li><code>Once</code> records only when the cassette is empty; <code>None</code> never records; <code>NewEpisodes</code> appends; <code>All</code> clears earlier interactions before each new record.</li>
+<li><code>filter_header(name)</code> removes that header (case-insensitive) from stored requests and responses and from incoming request headers during matching.</li>
 </ul>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul>
