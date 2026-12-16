@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>html-entities: how it works, and why — Bindles Rust</title>
+  <meta name="description" content="HTML named and numeric entity encoding and decoding shaped like the htmlentities gem.">
+  <meta name="theme-color" content="#0b0d10">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap row">
+    <a class="wordmark" href="/" aria-label="Bindles Rust home">
+      <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M5 9c4-3 8-3 11 0s7 3 11 0M5 16c4-3 8-3 11 0s7 3 11 0M5 23c4-3 8-3 11 0s7 3 11 0"/>
+      </svg>
+      <span>Bindles&nbsp;Rust</span>
+    </a>
+    <nav class="top" aria-label="Main">
+      <a href="/map">Map</a>
+      <a href="/docs/">Docs</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <a class="btn small" href="https://github.com/Bindles/html-entities">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <article class="post">
+    <p class="meta">2026-12-16 · 3 min read · Rails gem port</p>
+    <h1>html-entities: how it works, and why</h1>
+    <p class="sub">HTML named and numeric entity encoding and decoding shaped like the htmlentities gem.</p>
+<p>HTML entity decoding and encoding for Rust, shaped like the <a href="https://github.com/threedaymonk/htmlentities"><code>htmlentities</code></a> gem. Decode named, decimal and hexadecimal entities with HTML5 rules, escape the five markup characters, and optionally convert non-ASCII text to numeric entities.</p>
+<p><strong>Ports:</strong> the <code>htmlentities</code> gem.</p>
+<h2 id="why-it-exists">Why it exists</h2>
+<p>HTML named and numeric entity encoding and decoding shaped like the htmlentities gem. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<h2 id="quick-start">Quick start</h2>
+<pre><code>use html_entities::{decode, decode_attribute, encode, encode_non_ascii, lookup};
+
+assert_eq!(decode("Caf&amp;eacute; &amp;amp; &amp;#x1F600;"), "Café &amp; 😀");
+assert_eq!(decode("5 &amp;lt; 6 &amp;amp;&amp;amp; 7 &amp;gt; 6"), "5 &lt; 6 &amp;&amp; 7 &gt; 6");
+assert_eq!(decode_attribute("&amp;quot;hi&amp;quot;"), "\"hi\"");
+
+assert_eq!(encode("&lt;p&gt;Tom &amp; Jerry's&lt;/p&gt;"), "&amp;lt;p&amp;gt;Tom &amp;amp; Jerry&amp;#39;s&amp;lt;/p&amp;gt;");
+assert_eq!(encode_non_ascii("café 😀"), "caf&amp;#xE9; &amp;#x1F600;");
+assert_eq!(lookup("hellip"), Some('…'));</code></pre>
+<h2 id="behaviour-notes">Behaviour notes</h2>
+<ul><li><strong>Named entities need a semicolon.</strong> <code>&amp;amp;</code>, <code>&amp;eacute;</code>, <code>&amp;copy;</code> and <code>&amp;hellip;</code> decode; <code>&amp;amp</code> stays as written. Names are case-sensitive (<code>&amp;AMP;</code> and <code>&amp;amp;</code> both exist, <code>&amp;EACUTE;</code> does not).</li><li><strong>Numeric entities are decimal or hexadecimal.</strong> <code>&amp;#233;</code> and <code>&amp;#xE9;</code> both decode to <code>é</code>. The trailing semicolon is optional for numeric entities, as in HTML (<code>&amp;#65</code> gives <code>A</code>).</li><li><strong>Windows-1252 range.</strong> Code points <code>0x80..=0x9F</code> map to their HTML5 characters, for example <code>&amp;#146;</code> becomes <code>’</code> and <code>&amp;#x80;</code> becomes <code>€</code>. Undefined entries in that range keep their control character.</li><li><strong>Invalid code points.</strong> <code>0</code>, surrogate values <code>0xD800..=0xDFFF</code> and values above <code>0x10FFFF</code> decode to U+FFFD. A numeric value that overflows <code>u32</code> leaves the source text unchanged.</li><li><strong>Malformed input is kept.</strong> <code>&amp;#;</code>, <code>&amp;#x;</code>, <code>&amp;#xZZ;</code> and unknown names pass through unchanged. A single <code>&amp;</code> never panics or loops.</li><li><strong>No double decoding.</strong> Decoding runs once left to right; <code>&amp;amp;lt;</code> becomes <code>&amp;lt;</code>, not <code>&lt;</code>.</li><li><strong>Encoding is asymmetric by design.</strong> <code>encode</code> escapes only the five markup characters and preserves Unicode. <code>encode_non_ascii</code> also turns every non-ASCII scalar into a hexadecimal numeric entity. There is no named-entity encoder.</li></ul>
+<h2 id="divergences-and-limits">Divergences and limits</h2>
+<ul><li>The named table is a curated set of over 100 common Latin, punctuation, currency, mathematical, arrow and Greek entities. It is not the full HTML5 named character reference table (about 2,000 names, including multi-codepoint entities).</li><li>Legacy HTML named entities that omit the semicolon are not decoded.</li><li>HTML's context-dependent attribute parsing (where some legacy entities are not decoded before <code>=</code> or alphanumerics) is not modelled; <code>decode_attribute</code> matches <code>decode</code>.</li><li>Multi-codepoint named entities (for example some ligatures) are not represented because <code>lookup</code> returns a single <code>char</code>.</li><li>No streaming decoder or writer, no DOM integration and no sanitizer. Do not use this crate alone to make untrusted HTML safe.</li><li>Invalid legacy numeric forms such as <code>&amp;#x0D;</code>-style line-end handling follow the simple rules above, not a full HTML parser's error recovery.</li></ul>
+<h2 id="where-to-go-next">Where to go next</h2>
+<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/html-entities">html-entities guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/html-entities">source on GitHub</a>, or the <a href="https://github.com/Bindles/html-entities/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/html-entities">Read the html-entities guide</a> · <a href="https://github.com/Bindles/html-entities">Source on GitHub</a></p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap row">
+    <p>© 2026 Bindles. MIT licensed. <a href="/map">Map</a> · <a href="/docs/">Docs</a> · <a href="/blog/">Blog</a></p>
+    <p><a href="https://github.com/Bindles/rust-ports">Source</a> · <a href="https://github.com/Bindles/bindles#rust-ports-rustports">Bindles map</a></p>
+  </div>
+</footer>
+</body>
+</html>

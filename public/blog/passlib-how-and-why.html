@@ -23,7 +23,7 @@
       <a href="/map">Map</a>
       <a href="/docs/">Docs</a>
       <a href="/blog/" aria-current="page">Blog</a>
-      <a class="btn small" href="https://github.com/Bindles/passlib">GitHub</a>
+      <a class="btn small" href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/passlib">GitHub</a>
     </nav>
   </div>
 </header>
@@ -63,8 +63,8 @@ $pbkdf2-sha512$1000$c2FsdA$r.bFUweFtsxrHGRTOEcxvV7kMu5Un9QvtmlXea2KHFv1neacSPd07
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>Only the two PBKDF2 handlers are ported. There is no bcrypt, argon2, scrypt, sha256_crypt, sha512_crypt, <code>CryptContext</code>, policy object, pepper handling, or hash migration framework.</li><li>Python passlib applies SASLprep normalization to passwords by default; this port hashes the raw UTF-8 bytes, so composed and decomposed Unicode forms produce different hashes.</li><li>The decoder accepts plain <code>+</code> in addition to <code>.</code> (both decode to value 62); encoders always emit <code>.</code>.</li><li>Python passlib's <code>verify_and_update</code> also supports a <code>secret</code> pepper argument and arbitrary external handlers; this port supports neither.</li><li>Decimal round counts above <code>u32::MAX</code> saturate to <code>InvalidRounds(u32::MAX)</code> because the error variant stores a <code>u32</code>.</li><li>The upper round bound (99,999,999) is validated but not exercised in tests because computing such a hash is intentionally slow.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/passlib">passlib guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/passlib">source on GitHub</a>, or the <a href="https://github.com/Bindles/passlib/archive/refs/heads/main.tar.gz">source archive</a>.</p>
-    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/passlib">Read the passlib guide</a> · <a href="https://github.com/Bindles/passlib">Source on GitHub</a></p>
+<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/passlib">passlib guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/passlib">source on GitHub</a>, or the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/packages/passlib.tar.gz.base64.txt">source archive</a>.</p>
+    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/passlib">Read the passlib guide</a> · <a href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/passlib">Source on GitHub</a></p>
   </article>
 </main>
 

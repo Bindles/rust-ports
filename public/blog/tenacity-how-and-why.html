@@ -23,7 +23,7 @@
       <a href="/map">Map</a>
       <a href="/docs/">Docs</a>
       <a href="/blog/" aria-current="page">Blog</a>
-      <a class="btn small" href="https://github.com/Bindles/tenacity">GitHub</a>
+      <a class="btn small" href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/tenacity">GitHub</a>
     </nav>
   </div>
 </header>
@@ -66,8 +66,8 @@ fn main() {
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>No random jitter, no <code>wait_random</code>, <code>wait_incrementing</code> or <code>wait_chain</code>-style policies; only <code>None</code>, <code>Fixed</code> and <code>Exponential</code>.</li><li>No retry callbacks (<code>before</code>, <code>after</code>, <code>retry_error_callback</code>), statistics, logging, async actions or cancellation tokens.</li><li><code>AfterDelay</code> measures planned sleep time, not wall-clock time spent inside the action.</li><li><code>Stop::Never</code>, and <code>AfterDelay</code> with <code>Wait::None</code> and a positive limit, can loop forever when the predicate always returns <code>true</code>; that is the caller's choice, as in the Python package.</li><li><code>retry</code> blocks with <code>std::thread::sleep</code>. In async code use <code>retry_with_sleep</code> and schedule the reported waits on your runtime.</li><li>The attempt counter stops at <code>u32::MAX</code> instead of overflowing.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/tenacity">tenacity guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/tenacity">source on GitHub</a>, or the <a href="https://github.com/Bindles/tenacity/archive/refs/heads/main.tar.gz">source archive</a>.</p>
-    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/tenacity">Read the tenacity guide</a> · <a href="https://github.com/Bindles/tenacity">Source on GitHub</a></p>
+<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/tenacity">tenacity guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/tenacity">source on GitHub</a>, or the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/packages/tenacity.tar.gz.base64.txt">source archive</a>.</p>
+    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/tenacity">Read the tenacity guide</a> · <a href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/tenacity">Source on GitHub</a></p>
   </article>
 </main>
 

@@ -2,14 +2,14 @@
 
 [![CI](https://github.com/Bindles/rust-ports/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bindles/rust-ports/actions/workflows/ci.yml)
 
-The public site for 102 Rust ports: 63 Rails gems, 35 Python packages, four
+The public site for 110 Rust ports: 67 Rails gems, 39 Python packages, four
 earlier crates (`active-job`, `toggles`, `inbound-email`, `fictory`) and one
 Go authentication port (`ironauth`). Static HTML and CSS only. No build step,
 no JavaScript, no tracking, no external assets, no client-side routing.
 
 Part of [#rustports](https://github.com/Bindles/bindles#rust-ports-rustports).
 
-The Rails-to-Rust port backlog, wave plan and status live in
+The original GEM workload plan and its mapping to the current boards live in
 [WORKLOAD.md](WORKLOAD.md).
 
 ## Live site
@@ -19,30 +19,32 @@ The Rails-to-Rust port backlog, wave plan and status live in
 The earlier copies, <https://rust-ports-bnb0zs.freebuff.site> and
 <https://bindles-rust-ports-qr8ppo.freebuff.site>, remain online with the
 older pages. The current site includes all earlier pages plus the new map,
-102 guides, 104 how-and-why posts and 98 source archives.
-All 63 Rails ports are live in GitHub source repositories (standalone, or
-in `rails-ports` for the newest batch), plus 20 of
-35 Python standalone repositories; the other
-15 are listed as pending in `docs/PUBLICATION.md`.
+110 guides, 112 how-and-why posts and 106 source archives.
+47 of 67 Rails ports and 25 of
+39 Python ports have live standalone repositories; the other
+34 are queued behind GitHub's repository limit and listed in
+`docs/PUBLICATION.md`. Every crate has a README, guide, how-and-why post and
+source archive, and links use the workspace source when a standalone repository
+is still pending.
 
 ## Pages
 
 | Path | Page |
 |---|---|
-| `/` | Landing page: the full set, count cards, all 98 new crates, earlier ports, choices, install. |
-| `/map` | Port map: 102 crates and ironauth with links to source, guide and post. |
-| `/docs/` | Guide index: 102 guides, grouped by Rails, Python and earlier ports. |
-| `/docs/<crate>` | Full guide generated from the crate README: install to tests. 98 new pages. |
+| `/` | Landing page: the full set, count cards, all 106 new crates, earlier ports, choices, install. |
+| `/map` | Port map: 110 crates and ironauth with links to source, guide and post. |
+| `/docs/` | Guide index: 110 guides, grouped by Rails, Python and earlier ports. |
+| `/docs/<crate>` | Full guide generated from the crate README: install to tests. 106 new pages. |
 | `/docs/active-job`, `/docs/toggles`, `/docs/inbound-email`, `/docs/fictory` | Earlier full guides. |
-| `/blog/` | Post index: 104 posts. |
-| `/blog/<crate>-how-and-why` | How-and-why post for each new crate. 98 new pages. |
+| `/blog/` | Post index: 112 posts. |
+| `/blog/<crate>-how-and-why` | How-and-why post for each new crate. 106 new pages. |
 | `/blog/rust-ports-launch` and the other five earlier posts | Earlier writing, kept as written. |
 | `/active-job`, `/toggles`, `/inbound-email`, `/fictory` | Earlier product pages. |
-| `/packages/<repo>.tar.gz.base64.txt` | Base64 source archive for each of the 98 new crate ports (standalone repositories and workspace crates in `rails-ports`; used by GitHub sync workflows). |
+| `/packages/<repo>.tar.gz.base64.txt` | Base64 source archive for each of the 106 new crate ports (standalone repositories and workspace crates in `rails-ports`; used by GitHub sync workflows). |
 | `/packages/site-repo.tar.gz.base64.txt` | Archive used to sync this repository after publication. |
 | `/packages/bindles-repo.tar.gz.base64.txt` | Archive used to sync the map README, release checklist and scorecard. |
 
-214 HTML pages. Every page links to the docs index, the map and the footer.
+230 HTML pages. Every page links to the docs index, the map and the footer.
 Every guide has an “On this page” table of contents. Every page is static and
 self-contained.
 
@@ -72,9 +74,9 @@ bun check-links.mjs
 - a `site-footer`;
 - a `/docs/` link and a `/map` link;
 - no `<script>` tag and no external stylesheet or image;
-- guides include an “On this page” table of contents (102 guides);
+- guides include an “On this page” table of contents (110 guides);
 - the map and docs index link every guide, and the blog index links every post;
-- the site has all 214 expected pages.
+- the site has all 230 expected pages.
 
 `check-links.mjs` walks `public/`, reads every `href` and `src`, and fails on a
 missing internal page, anchor target or asset. External links are not fetched.

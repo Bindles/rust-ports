@@ -23,7 +23,7 @@
       <a href="/map">Map</a>
       <a href="/docs/">Docs</a>
       <a href="/blog/" aria-current="page">Blog</a>
-      <a class="btn small" href="https://github.com/Bindles/filelock">GitHub</a>
+      <a class="btn small" href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/filelock">GitHub</a>
     </nav>
   </div>
 </header>
@@ -60,8 +60,8 @@ fn main() -&gt; Result&lt;(), FileLockError&gt; {
 <h2 id="limits">Limits</h2>
 <ul><li>Locks are advisory operating-system file locks. Other programs must use the same locking API (for example <code>filelock</code>, <code>flock(2)</code>, or Rust's <code>File::lock</code>) for mutual exclusion. They do not stop arbitrary reads or writes and are not a security boundary.</li><li>The lock file is never deleted automatically. Delete it yourself only when no process may be locking it; deleting a lock file that others hold open breaks mutual exclusion between old and new openers.</li><li>Timed acquires sleep in <code>poll_interval</code> steps, so they return shortly after the deadline, not before it. Blocking acquires (<code>None</code>) can wait forever.</li><li><code>FileLock</code> is not <code>Clone</code> and does not lend the lock to another handle. Sharing one handle across threads requires external synchronisation.</li><li>Lock behaviour depends on the platform implementation of <code>std::fs::File::lock</code> (advisory locks on Unix-like systems, <code>LockFileEx</code> on Windows). Network file systems can have weaker lock semantics.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/filelock">filelock guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/filelock">source on GitHub</a>, or the <a href="https://github.com/Bindles/filelock/archive/refs/heads/main.tar.gz">source archive</a>.</p>
-    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/filelock">Read the filelock guide</a> · <a href="https://github.com/Bindles/filelock">Source on GitHub</a></p>
+<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/filelock">filelock guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/filelock">source on GitHub</a>, or the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/packages/filelock.tar.gz.base64.txt">source archive</a>.</p>
+    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/filelock">Read the filelock guide</a> · <a href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/filelock">Source on GitHub</a></p>
   </article>
 </main>
 

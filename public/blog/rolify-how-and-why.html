@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>rolify: how it works, and why — Bindles Rust</title>
+  <meta name="description" content="Global and resource-scoped role assignments with subject and role queries shaped like the rolify gem.">
+  <meta name="theme-color" content="#0b0d10">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap row">
+    <a class="wordmark" href="/" aria-label="Bindles Rust home">
+      <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M5 9c4-3 8-3 11 0s7 3 11 0M5 16c4-3 8-3 11 0s7 3 11 0M5 23c4-3 8-3 11 0s7 3 11 0"/>
+      </svg>
+      <span>Bindles&nbsp;Rust</span>
+    </a>
+    <nav class="top" aria-label="Main">
+      <a href="/map">Map</a>
+      <a href="/docs/">Docs</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <a class="btn small" href="https://github.com/Bindles/rolify">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <article class="post">
+    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <h1>rolify: how it works, and why</h1>
+    <p class="sub">Global and resource-scoped role assignments with subject and role queries shaped like the rolify gem.</p>
+<p>Global and resource-scoped role assignments for Rust, shaped like the <a href="https://github.com/RolifyCommunity/rolify"><code>rolify</code></a> gem. Grant and revoke roles for string subjects, scope roles to typed resources, and query subjects, roles and resources from an in-memory store.</p>
+<p><strong>Ports:</strong> the <code>rolify</code> gem.</p>
+<h2 id="why-it-exists">Why it exists</h2>
+<p>Global and resource-scoped role assignments with subject and role queries shaped like the rolify gem. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<h2 id="quick-start">Quick start</h2>
+<pre><code>use rolify::{Resource, RoleStore};
+
+let mut store = RoleStore::new();
+store.grant("alice", "Admin").unwrap();
+let article = Resource::new("Article", "42").unwrap();
+store.grant_on("alice", "editor", &amp;article).unwrap();
+
+assert!(store.has_role("alice", "admin"));
+assert!(store.has_role_on("alice", "editor", &amp;article));
+assert!(store.has_role_anywhere("alice", "editor"));
+assert_eq!(store.roles("alice"), vec!["admin"]);
+assert_eq!(store.scoped_roles("alice", &amp;article), vec!["editor"]);
+assert_eq!(store.subjects_with_role("admin"), vec!["alice"]);</code></pre>
+<h2 id="behaviour-notes">Behaviour notes</h2>
+<ul><li><strong>Role normalisation.</strong> Role names are trimmed, lowercased and limited to ASCII letters, digits, <code>_</code> and <code>-</code>, with a maximum of 100 bytes. <code>" Admin "</code> and <code>"ADMIN"</code> are the same role <code>admin</code>. Other characters return <code>InvalidRole</code>.</li><li><strong>Subject normalisation.</strong> Subjects are trimmed and limited to 200 characters. An empty subject returns <code>EmptySubject</code>.</li><li><strong>Resource normalisation.</strong> <code>Resource::new</code> trims class and id; either empty gives <code>EmptyResource</code>, and oversized values (over 200 class chars or 300 id chars) give <code>InvalidResource</code>. Resource class is case-sensitive.</li><li><strong>Global and scoped roles are separate assignments.</strong> <code>grant_on</code> never grants a global role. <code>has_role_on</code> checks only the exact resource, <code>has_role</code> checks only the global role, and <code>has_role_anywhere</code> matches either. A global role does not make <code>resources_for</code> return every resource.</li><li><strong>Idempotent writes.</strong> Granting an existing assignment returns <code>Ok(false)</code>; revoking a missing assignment returns <code>Ok(false)</code>. <code>revoke_all</code> returns how many assignments were removed.</li><li><strong>Queries are total.</strong> Query methods return an empty list or <code>false</code> for unknown/empty subjects, unknown roles or invalid role text instead of an error. Write operations return <code>Result</code> with <code>RoleError</code>.</li><li><strong>Ordering.</strong> All role, subject and resource lists are sorted and deduplicated. <code>RoleStore</code> uses ordered sets internally, so results are deterministic and equality is order-independent.</li></ul>
+<h2 id="divergences-and-limits">Divergences and limits</h2>
+<ul><li>The store is in memory and generic over string keys. There is no ActiveRecord model, database schema, migration or Rails controller helper.</li><li>Role names share one flat namespace per subject/resource. Rolify's polymorphic <code>Role</code> records, STI subclasses, role resources and class-level convenience methods are not modelled.</li><li>Resource classes and ids are strings; object identity is <code>(class, id)</code> with no database lookup or foreign-key checks.</li><li>No callbacks, observers, callbacks on role changes, or thread/process shared storage.</li><li>Ruby symbols, <code>role.all_users</code> style relations and dynamic role query methods are not ported.</li></ul>
+<h2 id="where-to-go-next">Where to go next</h2>
+<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/rolify">rolify guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/rolify">source on GitHub</a>, or the <a href="https://github.com/Bindles/rolify/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/rolify">Read the rolify guide</a> · <a href="https://github.com/Bindles/rolify">Source on GitHub</a></p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap row">
+    <p>© 2026 Bindles. MIT licensed. <a href="/map">Map</a> · <a href="/docs/">Docs</a> · <a href="/blog/">Blog</a></p>
+    <p><a href="https://github.com/Bindles/rust-ports">Source</a> · <a href="https://github.com/Bindles/bindles#rust-ports-rustports">Bindles map</a></p>
+  </div>
+</footer>
+</body>
+</html>

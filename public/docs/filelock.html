@@ -23,7 +23,7 @@
       <a href="/map">Map</a>
       <a href="/docs/" aria-current="page">Docs</a>
       <a href="/blog/">Blog</a>
-      <a class="btn small" href="https://github.com/Bindles/filelock">GitHub</a>
+      <a class="btn small" href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/filelock">GitHub</a>
     </nav>
   </div>
 </header>
@@ -34,10 +34,10 @@
     <h1>filelock</h1>
     <p class="sub">Cross-process file locking with timeout and polling shaped like the filelock package, using std file locks.</p>
     <p class="sub" style="font-size:.95rem">
-      <a href="https://github.com/Bindles/filelock">GitHub</a> ·
-      <a href="https://github.com/Bindles/filelock#readme">README</a> ·
+      <a href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/filelock">GitHub</a> ·
+      <a href="https://github.com/Bindles/rails-ports/blob/main/python-ports/crates/filelock/README.md">README</a> ·
       <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/blog/filelock-how-and-why">How and why</a> ·
-      <a href="https://github.com/Bindles/filelock/archive/refs/heads/main.tar.gz">Source archive</a> ·
+      <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/packages/filelock.tar.gz.base64.txt">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
     <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour">Behaviour</a> · <a href="#divergences-from-the-python-package">Divergences from the Python package</a> · <a href="#limits">Limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
@@ -80,8 +80,8 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features</code></pre>
 <p>The tests use unique temporary directories and cover acquire/release/ re-acquire, re-entrant acquire, timeout errors with path and timeout, zero timeout, release on drop, independent paths, nested parent creation, builder configuration and the 1 ms poll clamp, timeout override, blocking acquire with a background thread, unlock-when-unlocked, error cases, and preservation of existing file content.</p>
 <h2 id="license">License</h2>
-<p>MIT. See <a href="https://github.com/Bindles/filelock/blob/main/LICENSE">LICENSE</a>.</p>
-    <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/filelock">Source on GitHub</a></p>
+<p>MIT. See <a href="https://github.com/Bindles/rails-ports/blob/main/python-ports/LICENSE">LICENSE</a>.</p>
+    <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/rails-ports/tree/main/python-ports/crates/filelock">Source on GitHub</a></p>
   </article>
 </main>
 

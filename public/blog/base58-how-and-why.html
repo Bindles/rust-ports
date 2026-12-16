@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>base58: how it works, and why — Bindles Rust</title>
+  <meta name="description" content="Bitcoin base58 encoding and decoding with custom alphabets, shaped like the base58 package.">
+  <meta name="theme-color" content="#0b0d10">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap row">
+    <a class="wordmark" href="/" aria-label="Bindles Rust home">
+      <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M5 9c4-3 8-3 11 0s7 3 11 0M5 16c4-3 8-3 11 0s7 3 11 0M5 23c4-3 8-3 11 0s7 3 11 0"/>
+      </svg>
+      <span>Bindles&nbsp;Rust</span>
+    </a>
+    <nav class="top" aria-label="Main">
+      <a href="/map">Map</a>
+      <a href="/docs/">Docs</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <a class="btn small" href="https://github.com/Bindles/base58">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <article class="post">
+    <p class="meta">2026-12-16 · 2 min read · Python package port</p>
+    <h1>base58: how it works, and why</h1>
+    <p class="sub">Bitcoin base58 encoding and decoding with custom alphabets, shaped like the base58 package.</p>
+<p>Base58 encoding and decoding for Rust, shaped like Python's <a href="https://github.com/keis/base58"><code>base58</code></a> package. Encode bytes with the Bitcoin alphabet or a custom 58–94 character printable ASCII alphabet, decode with typed errors, and preserve leading zero bytes through leading alphabet-zero characters.</p>
+<p><strong>Ports:</strong> <code>base58</code> (PyPI: <code>base58</code>).</p>
+<h2 id="why-it-exists">Why it exists</h2>
+<p>Bitcoin base58 encoding and decoding with custom alphabets, shaped like the base58 package. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<h2 id="quick-start">Quick start</h2>
+<pre><code>use base58::{decode, decode_with_alphabet, encode, encode_with_alphabet, is_valid};
+
+assert_eq!(encode(b"hello world"), "StV1DL6CwTryKyV");
+assert_eq!(decode("StV1DL6CwTryKyV").unwrap(), b"hello world");
+
+assert_eq!(encode(&amp;[0, 0, 1]), "112");
+assert_eq!(decode("112").unwrap(), vec![0, 0, 1]);
+assert!(is_valid("StV1DL6CwTryKyV"));
+assert!(!is_valid("0OIl"));
+
+let ripple = "rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz";
+let text = encode_with_alphabet(b"hello world", ripple).unwrap();
+assert_eq!(decode_with_alphabet(&amp;text, ripple).unwrap(), b"hello world");</code></pre>
+<h2 id="behaviour-notes">Behaviour notes</h2>
+<ul><li><strong>Alphabet rules.</strong> An alphabet must have 58 to 94 unique printable ASCII characters (<code>!</code> through <code>~</code>) and no whitespace or non-ASCII characters. Too short, duplicate characters and non-printable characters produce <code>InvalidAlphabet</code> with a reason. The first character represents digit zero.</li><li><strong>Leading zeros.</strong> Each leading <code>0x00</code> byte encodes as one leading zero-digit character (<code>1</code> for Bitcoin). Decoding leading zero-digit characters produces that many <code>0x00</code> bytes. An all-zero input encodes to only zero-digit characters, and the empty input maps to the empty string and empty bytes.</li><li><strong>Big-number conversion.</strong> Non-zero bytes are converted as one big-endian base-256 number to base 58 without requiring a big-integer dependency. The implementation shifts and carries digits directly.</li><li><strong>Decode errors.</strong> Any character outside the alphabet, including whitespace, punctuation and non-ASCII text, returns <code>InvalidCharacter</code> with the character and its zero-based character position. Invalid characters after leading zeros report their position in the full input.</li><li><strong>No checksum.</strong> <code>decode</code> accepts any string made only of alphabet characters. The package does not add or check a checksum; layer a checksum format on top when you need error detection.</li><li><strong>Round trips.</strong> <code>decode(encode(bytes)) == bytes</code> for all byte slices, including all-zero and high-bit inputs, with any valid alphabet.</li></ul>
+<h2 id="divergences-and-limits">Divergences and limits</h2>
+<ul><li>The Python package's module layout and helper modules (<code>base58.b58encode_check</code>, <code>b58decode_check</code>, <code>b58encode_int</code>, CLI) are not ported. Only plain encoding, decoding, custom alphabets and validity checks exist.</li><li>Custom alphabets are validated as 58 to 94 unique printable ASCII characters. Non-ASCII Unicode alphabets are rejected.</li><li>Output is eager (<code>String</code> and <code>Vec&lt;u8&gt;</code>); there are no streaming encoders or decoders.</li><li>Encoding large inputs is quadratic in input size because base conversion is done digit by digit. Very large inputs should use a specialised big-integer base conversion.</li><li>No checksum, no Base58Check and no leading-zero preservation for arbitrary Unicode strings.</li></ul>
+<h2 id="where-to-go-next">Where to go next</h2>
+<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/base58">base58 guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/base58">source on GitHub</a>, or the <a href="https://github.com/Bindles/base58/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/base58">Read the base58 guide</a> · <a href="https://github.com/Bindles/base58">Source on GitHub</a></p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap row">
+    <p>© 2026 Bindles. MIT licensed. <a href="/map">Map</a> · <a href="/docs/">Docs</a> · <a href="/blog/">Blog</a></p>
+    <p><a href="https://github.com/Bindles/rust-ports">Source</a> · <a href="https://github.com/Bindles/bindles#rust-ports-rustports">Bindles map</a></p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>jsonpointer guide — python package port — Bindles Rust</title>
+  <meta name="description" content="RFC 6901 JSON Pointer parsing, resolution, set and remove helpers shaped like Python&#x27;s jsonpointer package.">
+  <meta name="theme-color" content="#0b0d10">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap row">
+    <a class="wordmark" href="/" aria-label="Bindles Rust home">
+      <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M5 9c4-3 8-3 11 0s7 3 11 0M5 16c4-3 8-3 11 0s7 3 11 0M5 23c4-3 8-3 11 0s7 3 11 0"/>
+      </svg>
+      <span>Bindles&nbsp;Rust</span>
+    </a>
+    <nav class="top" aria-label="Main">
+      <a href="/map">Map</a>
+      <a href="/docs/" aria-current="page">Docs</a>
+      <a href="/blog/">Blog</a>
+      <a class="btn small" href="https://github.com/Bindles/jsonpointer">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <article class="post">
+    <p class="meta">Guide · jsonpointer 0.1.0 · MIT · MSRV 1.89 · Python package port</p>
+    <h1>jsonpointer</h1>
+    <p class="sub">RFC 6901 JSON Pointer parsing, resolution, set and remove helpers shaped like Python&#x27;s jsonpointer package.</p>
+    <p class="sub" style="font-size:.95rem">
+      <a href="https://github.com/Bindles/jsonpointer">GitHub</a> ·
+      <a href="https://github.com/Bindles/jsonpointer#readme">README</a> ·
+      <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/blog/jsonpointer-how-and-why">How and why</a> ·
+      <a href="https://github.com/Bindles/jsonpointer/archive/refs/heads/main.tar.gz">Source archive</a> ·
+      <a href="/map">Map</a>
+    </p>
+    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+<p>RFC 6901 JSON Pointer parsing, lookup and editing for Rust, shaped like Python's <a href="https://github.com/stefankoegl/python-json-pointer"><code>jsonpointer</code></a> package. Resolve pointers against <code>serde_json::Value</code>, check existence, return edited documents with <code>set</code>, and remove values with <code>remove</code>.</p>
+<p><strong>Ports:</strong> <code>jsonpointer</code> (PyPI: <code>jsonpointer</code>).</p>
+<p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
+<h2 id="install">Install</h2>
+<p>Not on crates.io yet. Use a git dependency:</p>
+<pre><code>[dependencies]
+jsonpointer = { git = "https://github.com/Bindles/jsonpointer" }</code></pre>
+<p>Default dependencies: <code>serde_json</code>.</p>
+<h2 id="quick-start">Quick start</h2>
+<pre><code>use jsonpointer::{build, escape, exists, parse, remove, resolve, set, unescape};
+use serde_json::json;
+
+let doc = json!({
+    "users": [{"name": "Ada"}, {"name": "Grace"}],
+    "a/b": {"m~n": 1}
+});
+
+assert_eq!(resolve(&amp;doc, "/users/0/name").unwrap(), &amp;json!("Ada"));
+assert_eq!(resolve(&amp;doc, "/a~1b/m~0n").unwrap(), &amp;json!(1));
+assert!(exists(&amp;doc, "/users/1"));
+assert!(!exists(&amp;doc, "/users/2"));
+
+let updated = set(&amp;doc, "/users/1/name", json!("Hopper")).unwrap();
+assert_eq!(resolve(&amp;updated, "/users/1/name").unwrap(), &amp;json!("Hopper"));
+
+let (shrunk, removed) = remove(&amp;doc, "/users/0").unwrap();
+assert_eq!(removed, json!({"name": "Ada"}));
+assert_eq!(shrunk["users"].as_array().unwrap().len(), 1);
+
+assert_eq!(escape("a/b~c"), "a~1b~0c");
+assert_eq!(unescape("a~1b~0c").unwrap(), "a/b~c");
+assert_eq!(build(&amp;["a/b", "m~n"]), "/a~1b/m~0n");
+assert_eq!(parse("/a~1b/m~0n").unwrap(), vec!["a/b".to_string(), "m~n".to_string()]);</code></pre>
+<h2 id="api">API</h2>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Behaviour</th></tr></thead><tbody><tr><td><code>parse(pointer)</code></td><td>Parse into unescaped tokens. Empty pointer gives <code>[]</code>; non-empty must start with <code>/</code>.</td></tr><tr><td><code>escape(token)</code></td><td>Escape <code>~</code> as <code>~0</code> and <code>/</code> as <code>~1</code>.</td></tr><tr><td><code>unescape(token)</code></td><td>Decode <code>~0</code> and <code>~1</code>; other <code>~</code> escapes return <code>InvalidEscape</code>.</td></tr><tr><td><code>build(tokens)</code></td><td>Join unescaped tokens into a pointer with <code>/</code> separators.</td></tr><tr><td><code>resolve(doc, pointer)</code></td><td>Return <code>Result&lt;&amp;Value, PointerError&gt;</code> for the target value. Empty pointer returns the document.</td></tr><tr><td><code>exists(doc, pointer)</code></td><td><code>true</code> when <code>resolve</code> succeeds, <code>false</code> for invalid or missing pointers.</td></tr><tr><td><code>set(doc, pointer, value)</code></td><td>Return a cloned document with the root, object member or existing array element set; <code>-</code> appends.</td></tr><tr><td><code>remove(doc, pointer)</code></td><td>Return <code>(new_document, removed_value)</code>; removing the root is <code>CannotRemoveRoot</code>.</td></tr><tr><td><code>PointerError</code></td><td>Typed errors: <code>InvalidPointer</code>, <code>InvalidEscape</code>, <code>NotFound</code>, <code>NotIndex</code>, <code>IndexOutOfBounds</code>, <code>NotContainer</code>, <code>CannotRemoveRoot</code>.</td></tr></tbody></table></div>
+<h2 id="behaviour-notes">Behaviour notes</h2>
+<ul><li><strong>Pointer syntax.</strong> The empty string points to the whole document. Every other pointer must start with <code>/</code>. Tokens are split on <code>/</code>, so <code>"/"</code> is one empty token (the empty object key), <code>"//"</code> is two empty tokens, and <code>"/a//b"</code> contains an empty middle token. <code>~0</code> and <code>~1</code> unescape in a single pass, so <code>~01</code> becomes <code>~1</code>, not <code>/</code>.</li><li><strong>Object lookup.</strong> Object tokens are exact, case-sensitive strings. Missing keys return <code>NotFound</code>. Unicode keys work directly (<code>"/café/日本"</code>).</li><li><strong>Array indices.</strong> Tokens must be ASCII digits with no leading zeros except <code>0</code>. <code>01</code>, <code>-</code>, empty tokens, signs and non-digits return <code>NotIndex</code> on lookup. A syntactically valid index at or past the array length returns <code>IndexOutOfBounds</code>. The <code>-</code> token is accepted only as the final token of <code>set</code>, where it appends.</li><li><strong>Set semantics.</strong> <code>set</code> clones the input document. The empty pointer replaces the whole document. Object members are inserted or replaced. Array elements are replaced only at an existing index; <code>-</code> appends. Missing intermediate objects, arrays, keys or indices return an error; <code>set</code> never creates intermediate containers.</li><li><strong>Remove semantics.</strong> <code>remove</code> clones the document, checks the path, removes an object member or an array element (shifting later elements left) and returns both the new document and the removed value. A missing member, bad index, out-of-bounds index, scalar traversal or root removal returns an error. The original document is unchanged in every case.</li><li><strong>Traversal errors.</strong> Walking a token through a string, number, boolean or null returns <code>NotContainer</code>. A bad escape returns <code>InvalidEscape</code> before any lookup. Error display text includes the pointer or token for logs.</li></ul>
+<h2 id="divergences-and-limits">Divergences and limits</h2>
+<ul><li>Only RFC 6901 JSON Pointer. URI fragment form (<code>#/foo</code>) is not accepted; pass the percent-decoded pointer text instead. Relative JSON Pointers and <code>~</code> percent-encoding are not handled.</li><li><code>set</code> replaces existing array elements and appends with <code>-</code>; it does not insert at an arbitrary index or create missing intermediate containers. Use a JSON Patch crate when you need those operations.</li><li><code>remove</code> returns a new document plus the removed value instead of mutating in place. There is no mutable-reference <code>resolve_mut</code> API.</li><li>Errors carry the full pointer text and a typed variant; they do not carry the offending token or array length as separate fields. There is no JSONPath, JSON Patch or schema integration.</li><li><code>serde_json::Value</code> is the only document type. Map key ordering follows <code>serde_json</code> configuration.</li></ul>
+<h2 id="tests">Tests</h2>
+<pre><code>cargo fmt --all -- --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test --all-features</code></pre>
+<p>The suite covers the RFC 6901 example document, Unicode keys, token parsing and escapes, every resolve error, set add/replace/append/root and failure cases, remove object/array/root and failure cases, and input immutability.</p>
+<h2 id="license">License</h2>
+<p>MIT. See <a href="https://github.com/Bindles/jsonpointer/blob/main/LICENSE">LICENSE</a>.</p>
+    <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/jsonpointer">Source on GitHub</a></p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap row">
+    <p>© 2026 Bindles. MIT licensed. <a href="/map">Map</a> · <a href="/docs/">Docs</a> · <a href="/blog/">Blog</a></p>
+    <p><a href="https://github.com/Bindles/rust-ports">Source</a> · <a href="https://github.com/Bindles/bindles#rust-ports-rustports">Bindles map</a></p>
+  </div>
+</footer>
+</body>
+</html>

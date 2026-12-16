@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wizard: how it works, and why — Bindles Rust</title>
+  <meta name="description" content="In-memory wizard step tracking with ordered steps, jumps and finish state shaped like the wicked gem.">
+  <meta name="theme-color" content="#0b0d10">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap row">
+    <a class="wordmark" href="/" aria-label="Bindles Rust home">
+      <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M5 9c4-3 8-3 11 0s7 3 11 0M5 16c4-3 8-3 11 0s7 3 11 0M5 23c4-3 8-3 11 0s7 3 11 0"/>
+      </svg>
+      <span>Bindles&nbsp;Rust</span>
+    </a>
+    <nav class="top" aria-label="Main">
+      <a href="/map">Map</a>
+      <a href="/docs/">Docs</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <a class="btn small" href="https://github.com/Bindles/wizard">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <article class="post">
+    <p class="meta">2026-12-16 · 2 min read · Rails gem port</p>
+    <h1>wizard: how it works, and why</h1>
+    <p class="sub">In-memory wizard step tracking with ordered steps, jumps and finish state shaped like the wicked gem.</p>
+<p>In-memory wizard step tracking for Rust, shaped like the <a href="https://github.com/zombocom/wicked"><code>wicked</code></a> gem. Keep an ordered list of steps, walk forward and back, jump to any step, record first visits and mark the wizard finished without a controller or database.</p>
+<p><strong>Ports:</strong> the <code>wicked</code> gem.</p>
+<h2 id="why-it-exists">Why it exists</h2>
+<p>In-memory wizard step tracking with ordered steps, jumps and finish state shaped like the wicked gem. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<h2 id="quick-start">Quick start</h2>
+<pre><code>use wizard::Wizard;
+
+let mut wizard = Wizard::new(&amp;["address", "payment", "review"]).unwrap();
+assert_eq!(wizard.current(), "address");
+assert_eq!(wizard.position(), (1, 3));
+
+assert_eq!(wizard.next().unwrap(), "payment");
+assert_eq!(wizard.go_to("review").unwrap(), "review");
+assert_eq!(wizard.visited(), vec!["address", "payment", "review"]);
+
+wizard.finish().unwrap();
+assert!(wizard.is_finished());</code></pre>
+<h2 id="behaviour-notes">Behaviour notes</h2>
+<ul><li><strong>Step names</strong> are trimmed once during construction. <code>" address "</code> and <code>"address"</code> collide and produce <code>DuplicateStep</code>. Empty or whitespace-only names produce <code>EmptyStep</code>; an empty list produces <code>EmptySteps</code>.</li><li><strong>A wizard always has at least one step.</strong> <code>next_step()</code> and <code>previous_step()</code> return <code>None</code> at the ends. A single-step wizard is immediately on both the first and last step and can call <code>finish()</code>.</li><li><strong>Jumping</strong> through <code>go_to</code> goes directly to the named step in either direction. Revisiting a step does not add a second entry to <code>visited</code>.</li><li><strong>Finish state</strong> is one-way until <code>restart()</code>: after <code>finish()</code>, <code>next</code>, <code>previous</code>, <code>go_to</code> and <code>finish</code> return <code>AlreadyFinished</code>. <code>is_last()</code> still reports the current step.</li><li><strong>Errors are values.</strong> <code>WizardError</code> implements <code>Display</code> and <code>std::error::Error</code> and never panics on bad step names or out-of-order calls.</li></ul>
+<h2 id="divergences-and-limits">Divergences and limits</h2>
+<ul><li>No HTTP controller, redirects, sessions, flash messages or response rendering. Wicked's <code>render_wizard</code>, <code>next_wizard_path</code>, <code>previous_wizard_path</code> and <code>jump_to</code> map to the state operations here; the caller handles routes.</li><li>No database-backed state, ActiveRecord integration or per-step validation callbacks. Keep form values in your own struct next to the <code>Wizard</code>.</li><li>Step names are plain strings, not model attributes or URL segments.</li><li><code>visited</code> is first-visit order, not a browser-style back stack. <code>previous()</code> always moves to the previous step in the declared list, and <code>restart()</code> clears the history.</li><li>No URL building, query parameters or nested wizards.</li></ul>
+<h2 id="where-to-go-next">Where to go next</h2>
+<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/wizard">wizard guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/wizard">source on GitHub</a>, or the <a href="https://github.com/Bindles/wizard/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+    <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/wizard">Read the wizard guide</a> · <a href="https://github.com/Bindles/wizard">Source on GitHub</a></p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap row">
+    <p>© 2026 Bindles. MIT licensed. <a href="/map">Map</a> · <a href="/docs/">Docs</a> · <a href="/blog/">Blog</a></p>
+    <p><a href="https://github.com/Bindles/rust-ports">Source</a> · <a href="https://github.com/Bindles/bindles#rust-ports-rustports">Bindles map</a></p>
+  </div>
+</footer>
+</body>
+</html>

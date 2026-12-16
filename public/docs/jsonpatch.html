@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>jsonpatch guide — python package port — Bindles Rust</title>
+  <meta name="description" content="RFC 6902 JSON Patch parsing and application with typed operations, shaped like Python&#x27;s jsonpatch package.">
+  <meta name="theme-color" content="#0b0d10">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap row">
+    <a class="wordmark" href="/" aria-label="Bindles Rust home">
+      <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M5 9c4-3 8-3 11 0s7 3 11 0M5 16c4-3 8-3 11 0s7 3 11 0M5 23c4-3 8-3 11 0s7 3 11 0"/>
+      </svg>
+      <span>Bindles&nbsp;Rust</span>
+    </a>
+    <nav class="top" aria-label="Main">
+      <a href="/map">Map</a>
+      <a href="/docs/" aria-current="page">Docs</a>
+      <a href="/blog/">Blog</a>
+      <a class="btn small" href="https://github.com/Bindles/jsonpatch">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <article class="post">
+    <p class="meta">Guide · jsonpatch 0.1.0 · MIT · MSRV 1.89 · Python package port</p>
+    <h1>jsonpatch</h1>
+    <p class="sub">RFC 6902 JSON Patch parsing and application with typed operations, shaped like Python&#x27;s jsonpatch package.</p>
+    <p class="sub" style="font-size:.95rem">
+      <a href="https://github.com/Bindles/jsonpatch">GitHub</a> ·
+      <a href="https://github.com/Bindles/jsonpatch#readme">README</a> ·
+      <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/blog/jsonpatch-how-and-why">How and why</a> ·
+      <a href="https://github.com/Bindles/jsonpatch/archive/refs/heads/main.tar.gz">Source archive</a> ·
+      <a href="/map">Map</a>
+    </p>
+    <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
+<p>RFC 6902 JSON Patch parsing and application for Rust, shaped like Python's <a href="https://github.com/stefankoegl/python-json-patch"><code>jsonpatch</code></a> package. Parse a JSON array of operations into typed values, apply <code>add</code>, <code>remove</code>, <code>replace</code>, <code>move</code>, <code>copy</code> and <code>test</code> in order, and serialize a typed patch back to JSON.</p>
+<p><strong>Ports:</strong> <code>jsonpatch</code> (PyPI: <code>jsonpatch</code>).</p>
+<p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
+<h2 id="install">Install</h2>
+<p>Not on crates.io yet. Use a git dependency:</p>
+<pre><code>[dependencies]
+jsonpatch = { git = "https://github.com/Bindles/jsonpatch" }</code></pre>
+<p>Default dependencies: <code>serde_json</code>.</p>
+<h2 id="quick-start">Quick start</h2>
+<pre><code>use jsonpatch::{apply, Operation, Patch};
+use serde_json::json;
+
+let doc = json!({"name": "Ada", "roles": ["admin"]});
+
+let patch = Patch::new()
+    .add("/city", json!("London"))
+    .add("/roles/-", json!("author"))
+    .replace("/name", json!("Grace"))
+    .test("/roles/0", json!("admin"))
+    .remove("/city");
+
+let result = patch.apply(&amp;doc).unwrap();
+assert_eq!(result, json!({"name": "Grace", "roles": ["admin", "author"]}));
+assert_eq!(doc, json!({"name": "Ada", "roles": ["admin"]}));
+
+// Parse raw JSON Patch values and apply in one call.
+let raw = json!([
+    {"op": "copy", "from": "/name", "path": "/alias"},
+    {"op": "move", "from": "/alias", "path": "/display"}
+]);
+assert_eq!(apply(&amp;doc, &amp;raw).unwrap(), json!({
+    "name": "Ada",
+    "roles": ["admin"],
+    "display": "Ada"
+}));</code></pre>
+<h2 id="api">API</h2>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Behaviour</th></tr></thead><tbody><tr><td><code>Patch::new()</code></td><td>Empty patch.</td></tr><tr><td><code>Patch::parse(&amp;Value)</code></td><td>Parse a JSON array of operation objects into typed operations.</td></tr><tr><td><code>Patch::to_value()</code></td><td>Serialize operations back into a JSON array in order.</td></tr><tr><td><code>Patch::apply(&amp;doc)</code></td><td>Apply all operations on a clone; return the new document or an error.</td></tr><tr><td><code>Patch::add(path, value)</code> etc.</td><td>Builder methods <code>add</code>, <code>remove</code>, <code>replace</code>, <code>move_to(from, path)</code>, <code>copy_from(from, path)</code> and <code>test(path, value)</code>.</td></tr><tr><td><code>Patch::len()</code>, <code>Patch::is_empty()</code></td><td>Operation count and emptiness check.</td></tr><tr><td><code>apply(&amp;doc, &amp;Value)</code></td><td>Parse and apply a raw patch in one call.</td></tr><tr><td><code>Operation</code></td><td>Typed <code>Add</code>, <code>Remove</code>, <code>Replace</code>, <code>Move</code>, <code>Copy</code>, <code>Test</code> variants.</td></tr><tr><td><code>PatchError</code></td><td><code>NotArray</code>, <code>InvalidOperation { index, message }</code>, <code>Pointer { index, path, message }</code>, <code>NotFound { index, path }</code>, <code>TestFailed { index, path }</code>, <code>CannotRemoveRoot { index }</code>, <code>CannotMoveIntoChild { index, from, path }</code>.</td></tr></tbody></table></div>
+<h2 id="behaviour-notes">Behaviour notes</h2>
+<ul><li><strong>Operations.</strong><ul><li><code>add</code> inserts or replaces an object member, inserts into an array at an index from <code>0</code> through the array length, or appends with <code>-</code>. An absent target object is not created.</li><li><code>remove</code> deletes an existing object member or array element; later array elements shift left. Removing the root is rejected.</li><li><code>replace</code> requires the target to exist and replaces object members or existing array elements; the root can be replaced.</li><li><code>move</code> removes the value at <code>from</code> and adds it at <code>path</code>, with <code>path</code> resolved after the removal. Moving a path onto itself is a no-op after checking that the source exists. Moving a value into one of its own descendants is rejected.</li><li><code>copy</code> clones the value at <code>from</code> and adds it at <code>path</code>. The clone is independent of the source.</li><li><code>test</code> compares the resolved value with <code>value</code> using <code>serde_json::Value</code> equality and fails with <code>TestFailed</code> on a mismatch. Object member order does not matter.</li></ul></li><li><strong>Pointers.</strong> Paths use RFC 6901 pointer syntax implemented inside this crate. Tokens escape <code>~</code> as <code>~0</code> and <code>/</code> as <code>~1</code>. A non-empty pointer must start with <code>/</code>. Object tokens are exact; array tokens are decimal without leading zeros except <code>0</code>, and <code>-</code> is accepted only as the final <code>add</code> token.</li><li><strong>Order and atomicity.</strong> Operations run strictly in array order on a clone of the input document. If any operation fails, <code>apply</code> returns the error and drops the partial clone, so the caller's document is never changed. Array indices in later operations see the changes made by earlier operations.</li><li><strong>Errors include context.</strong> Parse and apply errors carry the zero-based operation index. Pointer and not-found errors include the pointer text; <code>TestFailed</code> includes the operation index and path; move errors identify both paths.</li><li><strong>Parsing.</strong> The top-level patch must be a JSON array. Each item must be an object with a string <code>op</code> and a string <code>path</code>. <code>add</code>, <code>replace</code> and <code>test</code> require a <code>value</code> member (any JSON value, including <code>null</code>); <code>move</code> and <code>copy</code> require a string <code>from</code>. Unknown operations, missing fields and wrong field types are <code>InvalidOperation</code>. Extra members in an operation object are ignored. <code>to_value</code> emits only the standard members for each operation.</li></ul>
+<h2 id="divergences-and-limits">Divergences and limits</h2>
+<ul><li>RFC 6902 operations only. There is no JSON Merge Patch, JSON Patch diff generation, formatting, reordering, validity checking or JSONPath support.</li><li><code>test</code> uses <code>serde_json::Value</code> equality without numeric coercion or float tolerance. JSON numbers with different internal representations may compare as unequal.</li><li>Pointer parsing lives inside this crate, so <code>jsonpatch</code> does not depend on a sibling <code>jsonpointer</code> crate. Its pointer rules match RFC 6901, but there is no public pointer resolve/set API here.</li><li><code>Patch::apply</code> always clones the document and returns a new value. There is no in-place mutable application or streaming application.</li><li>Error variants carry index/path/message rather than a full conflict object or list of all failures; application stops at the first failing operation.</li><li>Object member ordering after updates follows <code>serde_json</code> map ordering, not the source text ordering.</li></ul>
+<h2 id="tests">Tests</h2>
+<pre><code>cargo fmt --all -- --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test --all-features</code></pre>
+<p>The suite covers every operation, root add/replace/test/remove, array index and append rules, nested paths, pointer escaping and invalid pointers, test success and failure, move and copy errors, failure atomicity, all parse errors and typed patch round trips.</p>
+<h2 id="license">License</h2>
+<p>MIT. See <a href="https://github.com/Bindles/jsonpatch/blob/main/LICENSE">LICENSE</a>.</p>
+    <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/jsonpatch">Source on GitHub</a></p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap row">
+    <p>© 2026 Bindles. MIT licensed. <a href="/map">Map</a> · <a href="/docs/">Docs</a> · <a href="/blog/">Blog</a></p>
+    <p><a href="https://github.com/Bindles/rust-ports">Source</a> · <a href="https://github.com/Bindles/bindles#rust-ports-rustports">Bindles map</a></p>
+  </div>
+</footer>
+</body>
+</html>
