@@ -34,9 +34,9 @@
     <h1>vcr: how it works, and why</h1>
     <p class="sub">HTTP record and replay shaped like the vcr gem: cassettes, request matchers, record modes and header filtering.</p>
 <p>HTTP record and replay for Rust, shaped like the <code>vcr</code> gem: named cassettes, request matchers, record modes, one-time replay and header filtering.</p>
-<p><strong>Ports:</strong> the <code>vcr</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/vcr/vcr"><code>vcr</code></a> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>HTTP record and replay shaped like the vcr gem: cassettes, request matchers, record modes and header filtering. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<p>Tests that hit live HTTP services are slow and flaky, while hand-written mocks drift from real traffic. This crate ports vcr&#x27;s cassette, matcher, record-mode and header-filtering rules so recordings can be replayed deterministically.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use vcr::{Cassette, Matcher, RecordMode, Recorder, Request, Response};
 
@@ -103,7 +103,7 @@ assert!(matches(&amp;left, &amp;right, &amp;[Matcher::Method, Matcher::Uri, Matc
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>No HTTP transport, YAML/JSON cassette files, hooks, <code>ignore_hosts</code>, <code>allow_playback_repeats</code> or request-body URI matching.</li><li>In-memory only. Serializing a cassette or loading it from disk is the caller's responsibility.</li><li>Header maps compare exact key case for <code>Matcher::Headers</code>, while header filtering is case-insensitive.</li><li>No automatic VCR request recording wrapper. Call <code>record</code> and <code>play</code> from your own transport adapter.</li><li>There is no async API and no retry or timeout behavior.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/vcr">vcr guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/vcr">source on GitHub</a>, or the <a href="https://github.com/Bindles/vcr/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+<p>Read the <a href="/docs/vcr">vcr guide</a> for install steps, the API table and tests. Browse the <a href="/map">port map</a>, the <a href="https://github.com/Bindles/vcr">source on GitHub</a>, or the <a href="https://github.com/Bindles/vcr/archive/refs/heads/main.tar.gz">source archive</a>. The original <a href="https://github.com/vcr/vcr">vcr gem</a> is on GitHub.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/vcr">Read the vcr guide</a> · <a href="https://github.com/Bindles/vcr">Source on GitHub</a></p>
   </article>
 </main>

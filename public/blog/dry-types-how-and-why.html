@@ -34,9 +34,9 @@
     <h1>dry-types: how it works, and why</h1>
     <p class="sub">Typed coercions and constraints shaped like dry-types: strings, integers, floats, booleans and bounds.</p>
 <p>Typed coercions and constraints for Rust, shaped like <code>dry-types</code>: strict signed integers and finite floats, boolean words, filled strings, Unicode character lengths and inclusive integer bounds.</p>
-<p><strong>Ports:</strong> the <code>dry-types</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/dry-rb/dry-types"><code>dry-types</code></a> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>Typed coercions and constraints shaped like dry-types: strings, integers, floats, booleans and bounds. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<p>Inputs from forms, query strings and config files arrive as text and need predictable coercion. This crate ports dry-types&#x27; core coercions and constraints for strings, integers, floats and booleans with typed errors.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use dry_types::{min_length, to_bool, to_integer, TypeError};
 
@@ -70,7 +70,7 @@ assert!(max_length(name, 40).is_ok());</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>This is a focused set of coercion and constraint helpers, not a full type system. There are no struct, array, hash, sum, enum, optional, constructor or schema DSL types.</li><li>Booleans use a small explicit vocabulary instead of Ruby's broader truthiness rules. There is no <code>nil</code> coercion.</li><li>Floats reject non-finite values instead of returning them, and integers are limited to <code>i64</code>.</li><li><code>dry-types</code> in Ruby raises exceptions; this port returns <code>Result&lt;_, TypeError&gt;</code> values and never raises or panics on input.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/dry-types">dry-types guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/dry-types">source on GitHub</a>, or the <a href="https://github.com/Bindles/dry-types/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+<p>Read the <a href="/docs/dry-types">dry-types guide</a> for install steps, the API table and tests. Browse the <a href="/map">port map</a>, the <a href="https://github.com/Bindles/dry-types">source on GitHub</a>, or the <a href="https://github.com/Bindles/dry-types/archive/refs/heads/main.tar.gz">source archive</a>. The original <a href="https://github.com/dry-rb/dry-types">dry-types gem</a> is on GitHub.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/dry-types">Read the dry-types guide</a> · <a href="https://github.com/Bindles/dry-types">Source on GitHub</a></p>
   </article>
 </main>

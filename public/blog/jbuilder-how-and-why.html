@@ -34,9 +34,9 @@
     <h1>jbuilder: how it works, and why</h1>
     <p class="sub">JSON template builder DSL shaped like the jbuilder gem, with an in-memory JSON value and escaping.</p>
 <p>JSON object builder for Rust, shaped like the <code>jbuilder</code> gem: set keys, nest objects, build arrays and render compact JSON with correct escaping.</p>
-<p><strong>Ports:</strong> the <code>jbuilder</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/rails/jbuilder"><code>jbuilder</code></a> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>JSON template builder DSL shaped like the jbuilder gem, with an in-memory JSON value and escaping. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<p>Rails uses jbuilder to build JSON views with a small DSL instead of hand-written maps. This crate keeps that builder shape over an in-memory JSON value, with deterministic ordering and correct string escaping, without pulling in a template engine.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use jbuilder::{Jbuilder, Value};
 
@@ -86,7 +86,7 @@ assert_eq!(value.get("status"), Some(&amp;Value::Str("published".to_string())));
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>No partial templates, Rails helpers, blocks or <code>render</code> callbacks. Build a tree and call <code>render</code>.</li><li>No pretty printing, parsing, number floats, serialization of Rust structs or <code>serde</code> integration.</li><li>The crate writes JSON only and has zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/jbuilder">jbuilder guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/jbuilder-rs">source on GitHub</a>, or the <a href="https://github.com/Bindles/jbuilder-rs/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+<p>Read the <a href="/docs/jbuilder">jbuilder guide</a> for install steps, the API table and tests. Browse the <a href="/map">port map</a>, the <a href="https://github.com/Bindles/jbuilder-rs">source on GitHub</a>, or the <a href="https://github.com/Bindles/jbuilder-rs/archive/refs/heads/main.tar.gz">source archive</a>. The original <a href="https://github.com/rails/jbuilder">jbuilder gem</a> is on GitHub.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/jbuilder">Read the jbuilder guide</a> · <a href="https://github.com/Bindles/jbuilder-rs">Source on GitHub</a></p>
   </article>
 </main>

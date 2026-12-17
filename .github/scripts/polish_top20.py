@@ -150,7 +150,7 @@ for slug, (gem, upstream) in ORIGINAL_GEMS.items():
     assert n == 1, f'blog why {slug}'
     assert t.count(old_ports) == 1, f'blog ports line {slug}'
     t = t.replace(old_ports, new_ports, 1)
-    pat = re.compile(r'(<h2 id="where-to-go-next">\s*<p>)(.*?)(</p>)', re.S)
+    pat = re.compile(r'(<h2 id="where-to-go-next">[^<]*</h2>\s*<p>)(.*?)(</p>)', re.S)
     def where_repl(m, gem=gem, upstream=upstream):
         inner = m.group(2)
         if f'href="{upstream}"' not in inner:

@@ -34,9 +34,9 @@
     <h1>rack-cors: how it works, and why</h1>
     <p class="sub">CORS policy core shaped like the rack-cors gem: origins, paths, methods, headers, credentials, max age and preflight.</p>
 <p>CORS policy core for Rust, shaped like the <code>rack-cors</code> gem: resources by path, allowed origins, methods, request headers, exposed headers, credentials, max age and preflight checks.</p>
-<p><strong>Ports:</strong> the <code>rack-cors</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/cyu/rack-cors"><code>rack-cors</code></a> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>CORS policy core shaped like the rack-cors gem: origins, paths, methods, headers, credentials, max age and preflight. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<p>CORS mistakes come from subtle rules for origins, paths, methods, headers and preflight, not from HTTP transport. This crate isolates those policy checks and returns the headers to attach, leaving request handling and middleware to the host framework.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use rack_cors::{CorsPolicy, CorsRequest, Resource};
 
@@ -95,7 +95,7 @@ assert_eq!(
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>No Rack or Axum middleware, regex paths, wildcard subdomains or actual HTTP request handling. The caller attaches the returned headers and decides whether to answer or reject.</li><li><code>methods</code> and <code>method</code> append to defaults rather than replacing them, so duplicates can appear in <code>Access-Control-Allow-Methods</code>. Build the list explicitly on the struct if you need a deduplicated header.</li><li>Origin comparison is exact and case-sensitive; there is no URL normalization.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/rack-cors">rack-cors guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/rack-cors">source on GitHub</a>, or the <a href="https://github.com/Bindles/rack-cors/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+<p>Read the <a href="/docs/rack-cors">rack-cors guide</a> for install steps, the API table and tests. Browse the <a href="/map">port map</a>, the <a href="https://github.com/Bindles/rack-cors">source on GitHub</a>, or the <a href="https://github.com/Bindles/rack-cors/archive/refs/heads/main.tar.gz">source archive</a>. The original <a href="https://github.com/cyu/rack-cors">rack-cors gem</a> is on GitHub.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/rack-cors">Read the rack-cors guide</a> · <a href="https://github.com/Bindles/rack-cors">Source on GitHub</a></p>
   </article>
 </main>

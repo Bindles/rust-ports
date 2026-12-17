@@ -34,9 +34,9 @@
     <h1>mobility: how it works, and why</h1>
     <p class="sub">Translated attributes shaped like the mobility gem: per-locale storage, fallbacks, deletion and locale lists.</p>
 <p>Translated attributes for Rust, shaped like the <code>mobility</code> gem: per-locale values per record and attribute, ordered fallbacks, a default locale, deletion and sorted locale lists, with pluggable storage through the <code>Backend</code> trait.</p>
-<p><strong>Ports:</strong> the <code>mobility</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/shioyama/mobility"><code>mobility</code></a> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>Translated attributes shaped like the mobility gem: per-locale storage, fallbacks, deletion and locale lists. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<p>Multilingual records need translated attributes per locale plus fallback chains when a translation is missing. This crate ports mobility&#x27;s storage and fallback model over an injectable backend with explicit locale listing and deletion.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use mobility::Mobility;
 
@@ -90,7 +90,7 @@ assert_eq!(mobility.read_with_fallback(1, "de", "title").as_deref(), Some("Bonjo
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>No ActiveRecord integration, table/column/key-value adapters, query plugins, caching, dirty tracking or locale-specific database columns.</li><li><code>MemoryBackend</code> is the only backend included. Implement <code>Backend</code> for another store and pass it to <code>Mobility::with_backend</code>.</li><li>Locale validation checks only for an empty string. It does not validate BCP 47 tags or normalize regional forms.</li><li>Fallback configuration is a simple ordered list with no per-attribute rules, symbols or I18n backend integration.</li><li>No async trait is provided. Backend implementations are synchronous.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/mobility">mobility guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/mobility">source on GitHub</a>, or the <a href="https://github.com/Bindles/mobility/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+<p>Read the <a href="/docs/mobility">mobility guide</a> for install steps, the API table and tests. Browse the <a href="/map">port map</a>, the <a href="https://github.com/Bindles/mobility">source on GitHub</a>, or the <a href="https://github.com/Bindles/mobility/archive/refs/heads/main.tar.gz">source archive</a>. The original <a href="https://github.com/shioyama/mobility">mobility gem</a> is on GitHub.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/mobility">Read the mobility guide</a> · <a href="https://github.com/Bindles/mobility">Source on GitHub</a></p>
   </article>
 </main>

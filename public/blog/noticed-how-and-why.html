@@ -34,9 +34,9 @@
     <h1>noticed: how it works, and why</h1>
     <p class="sub">Notification pipeline shaped like the noticed gem: recipients, params, channels, read state and grouping.</p>
 <p>Notification pipeline for Rust, shaped like the <code>noticed</code> gem: recipients, kinds, params, in-app and email channels, read state and grouping.</p>
-<p><strong>Ports:</strong> the <code>noticed</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/excid3/noticed"><code>noticed</code></a> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>Notification pipeline shaped like the noticed gem: recipients, params, channels, read state and grouping. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<p>Notifications cross recipients, channels, read state and grouping, and Rails apps often grow a tangle of callbacks around them. This crate ports the noticed pipeline into an in-memory notifier with explicit channels and an email outbox for deterministic tests.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use noticed::{Channel, Notifier};
 use std::collections::HashMap;
@@ -110,7 +110,7 @@ assert_eq!(notifier.deliveries(id).len(), 1);</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>In-memory store and email outbox only. There is no database, background job queue, Action Cable, SMTP transport or per-channel hook system.</li><li>Notifications cannot be deleted, listed across all recipients, or persisted.</li><li>Email validation is a simple shape check, not full RFC 5322 parsing.</li><li>The crate stores and returns parameters as strings only. Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/noticed">noticed guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/noticed">source on GitHub</a>, or the <a href="https://github.com/Bindles/noticed/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+<p>Read the <a href="/docs/noticed">noticed guide</a> for install steps, the API table and tests. Browse the <a href="/map">port map</a>, the <a href="https://github.com/Bindles/noticed">source on GitHub</a>, or the <a href="https://github.com/Bindles/noticed/archive/refs/heads/main.tar.gz">source archive</a>. The original <a href="https://github.com/excid3/noticed">noticed gem</a> is on GitHub.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/noticed">Read the noticed guide</a> · <a href="https://github.com/Bindles/noticed">Source on GitHub</a></p>
   </article>
 </main>

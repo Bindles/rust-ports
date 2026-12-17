@@ -34,9 +34,9 @@
     <h1>view-component: how it works, and why</h1>
     <p class="sub">Server-side component builder shaped like view_component: templates, attributes, slots, escaping and collection rendering.</p>
 <p>Server-side component builder for Rust, shaped like <code>view_component</code>: template strings with attributes, content, named slots, HTML escaping and collection rendering.</p>
-<p><strong>Ports:</strong> the <code>view_component</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/ViewComponent/view_component"><code>view_component</code></a> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>Server-side component builder shaped like view_component: templates, attributes, slots, escaping and collection rendering. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<p>Server-rendered UI becomes easier to test when components own their template, attributes, slots and escaping. This crate ports the view_component shape as a small server-side builder that renders HTML strings without a browser or JavaScript runtime.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use view_component::Component;
 
@@ -76,7 +76,7 @@ assert_eq!(html, "&lt;li&gt;One&lt;/li&gt;&lt;li&gt;Two&lt;/li&gt;");</code></pr
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>No ERB, partials, template compilation, lifecycle hooks, sidecar templates or Rails view context.</li><li>No raw/untrusted template mode and no HTML sanitizer. Templates and attribute names are trusted; content, slot values and attribute values are escaped.</li><li>Rendering uses a single linear pass and a small set of placeholder tokens; there is no expression language, loops or conditionals.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/view-component">view-component guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/view-component">source on GitHub</a>, or the <a href="https://github.com/Bindles/view-component/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+<p>Read the <a href="/docs/view-component">view-component guide</a> for install steps, the API table and tests. Browse the <a href="/map">port map</a>, the <a href="https://github.com/Bindles/view-component">source on GitHub</a>, or the <a href="https://github.com/Bindles/view-component/archive/refs/heads/main.tar.gz">source archive</a>. The original <a href="https://github.com/ViewComponent/view_component">view_component gem</a> is on GitHub.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/view-component">Read the view-component guide</a> · <a href="https://github.com/Bindles/view-component">Source on GitHub</a></p>
   </article>
 </main>

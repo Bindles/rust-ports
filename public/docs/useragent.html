@@ -36,13 +36,14 @@
     <p class="sub" style="font-size:.95rem">
       <a href="https://github.com/Bindles/useragent">GitHub</a> ·
       <a href="https://github.com/Bindles/useragent#readme">README</a> ·
-      <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/blog/useragent-how-and-why">How and why</a> ·
+      <a href="https://github.com/gshutler/useragent">Original gem</a> ·
+      <a href="/blog/useragent-how-and-why">How and why</a> ·
       <a href="https://github.com/Bindles/useragent/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
     <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#examples">Examples</a> · <a href="#errors-and-edge-cases">Errors and edge cases</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
 <p>User-agent parsing for Rust, shaped like the <code>useragent</code> gem: browser name and version, OS and version, device class and bot detection, with custom rules.</p>
-<p><strong>Ports:</strong> the <code>useragent</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/gshutler/useragent"><code>useragent</code></a> gem.</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
 <h2 id="install">Install</h2>
 <p>Not on crates.io yet. Use a git dependency:</p>
@@ -101,6 +102,7 @@ assert!(!unknown.bot);</code></pre>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features</code></pre>
+<p>Tests cover Chrome, Edge, Safari and Firefox detection, iOS and Android devices, bot detection, unknown user agents and custom rules.</p>
 <h2 id="license">License</h2>
 <p>MIT. See <a href="https://github.com/Bindles/useragent/blob/main/LICENSE">LICENSE</a>.</p>
     <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/useragent">Source on GitHub</a></p>

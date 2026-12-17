@@ -36,13 +36,14 @@
     <p class="sub" style="font-size:.95rem">
       <a href="https://github.com/Bindles/lograge">GitHub</a> ·
       <a href="https://github.com/Bindles/lograge#readme">README</a> ·
-      <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/blog/lograge-how-and-why">How and why</a> ·
+      <a href="https://github.com/roidrage/lograge">Original gem</a> ·
+      <a href="/blog/lograge-how-and-why">How and why</a> ·
       <a href="https://github.com/Bindles/lograge/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
     <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#examples">Examples</a> · <a href="#errors-and-edge-cases">Errors and edge cases</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
 <p>Single-line request logging for Rust, shaped like the <code>lograge</code> gem: base fields in fixed order, param filtering, custom fields, quoting and status-based levels.</p>
-<p><strong>Ports:</strong> the <code>lograge</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/roidrage/lograge"><code>lograge</code></a> gem.</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
 <h2 id="install">Install</h2>
 <p>Not on crates.io yet. Use a git dependency:</p>
@@ -104,6 +105,7 @@ assert_eq!(minimal.line, "event=job.finished");</code></pre>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features</code></pre>
+<p>Tests cover base field order, parameter filtering, status level mapping, custom fields, quoting and disabling base fields.</p>
 <h2 id="license">License</h2>
 <p>MIT. See <a href="https://github.com/Bindles/lograge/blob/main/LICENSE">LICENSE</a>.</p>
     <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/lograge">Source on GitHub</a></p>

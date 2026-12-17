@@ -34,9 +34,9 @@
     <h1>useragent: how it works, and why</h1>
     <p class="sub">User-agent parsing shaped like the useragent gem: browser, version, OS, device and bot detection.</p>
 <p>User-agent parsing for Rust, shaped like the <code>useragent</code> gem: browser name and version, OS and version, device class and bot detection, with custom rules.</p>
-<p><strong>Ports:</strong> the <code>useragent</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/gshutler/useragent"><code>useragent</code></a> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>User-agent parsing shaped like the useragent gem: browser, version, OS, device and bot detection. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<p>User-agent parsing is messy but many apps only need browser, version, OS, device and bot signals. This crate provides a rule-driven parser with custom-rule support so routing, feature flags and logging can branch on stable fields.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use useragent::Parser;
 
@@ -84,7 +84,7 @@ assert!(!unknown.bot);</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>The built-in table is small and is not the full <code>ua-parser</code> database. Add a <code>Rule</code> for clients outside the small built-in set.</li><li>There are no device model, rendering engine or CPU architecture fields.</li><li>Bot detection is substring matching on the built-in marker list, not a scoring model.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/useragent">useragent guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/useragent">source on GitHub</a>, or the <a href="https://github.com/Bindles/useragent/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+<p>Read the <a href="/docs/useragent">useragent guide</a> for install steps, the API table and tests. Browse the <a href="/map">port map</a>, the <a href="https://github.com/Bindles/useragent">source on GitHub</a>, or the <a href="https://github.com/Bindles/useragent/archive/refs/heads/main.tar.gz">source archive</a>. The original <a href="https://github.com/gshutler/useragent">useragent gem</a> is on GitHub.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/useragent">Read the useragent guide</a> · <a href="https://github.com/Bindles/useragent">Source on GitHub</a></p>
   </article>
 </main>

@@ -34,9 +34,9 @@
     <h1>public-activity: how it works, and why</h1>
     <p class="sub">Activity feed records shaped like the public_activity gem: owner, recipient, trackable and parameters.</p>
 <p>Activity feed records for Rust, shaped like the <code>public_activity</code> gem: an activity key, owner, recipient, trackable, parameters and timestamp, with feed queries.</p>
-<p><strong>Ports:</strong> the <code>public_activity</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/public-activity/public_activity"><code>public_activity</code></a> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>Activity feed records shaped like the public_activity gem: owner, recipient, trackable and parameters. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<p>Activity feeds record who did what to which object, and Rails apps often need that timeline without coupling it to a specific database. This crate models activity records and feed queries by owner, recipient and trackable with a simple in-memory store.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use public_activity::{Activity, Feed};
 
@@ -84,7 +84,7 @@ assert!(feed.for_owner_and_trackable("", "").is_empty());</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>In-memory feed only. There is no ActiveRecord integration, database querying, pagination, notification delivery or serialization.</li><li>Queries scan the feed linearly and return new vectors of references.</li><li>Timestamps are caller-supplied values; there is no clock, time-zone handling or ordering by time.</li><li>This is a focused record store, not a full port of every <code>public_activity</code> helper, controller or view concern.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/public-activity">public-activity guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/public-activity">source on GitHub</a>, or the <a href="https://github.com/Bindles/public-activity/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+<p>Read the <a href="/docs/public-activity">public-activity guide</a> for install steps, the API table and tests. Browse the <a href="/map">port map</a>, the <a href="https://github.com/Bindles/public-activity">source on GitHub</a>, or the <a href="https://github.com/Bindles/public-activity/archive/refs/heads/main.tar.gz">source archive</a>. The original <a href="https://github.com/public-activity/public_activity">public_activity gem</a> is on GitHub.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/public-activity">Read the public-activity guide</a> · <a href="https://github.com/Bindles/public-activity">Source on GitHub</a></p>
   </article>
 </main>

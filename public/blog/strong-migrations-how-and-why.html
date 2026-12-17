@@ -34,9 +34,9 @@
     <h1>strong-migrations: how it works, and why</h1>
     <p class="sub">Migration safety checker shaped like the strong_migrations gem: safe and dangerous operations, reasons, alternatives and allowlist.</p>
 <p>Migration safety checker for Rust, shaped like the <code>strong_migrations</code> gem: classify operations as safe or dangerous, explain why, suggest a safer path and allowlist reviewed operations.</p>
-<p><strong>Ports:</strong> the <code>strong_migrations</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/ankane/strong_migrations"><code>strong_migrations</code></a> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>Migration safety checker shaped like the strong_migrations gem: safe and dangerous operations, reasons, alternatives and allowlist. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<p>Database migrations that lock large tables or break deploys are easy to write and hard to spot in review. This crate ports strong_migrations&#x27; rules as a checker that classifies operations, explains dangerous ones, suggests alternatives and supports an allowlist.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use strong_migrations::{Checker, Operation, Safety};
 
@@ -105,7 +105,7 @@ assert!(checker.is_safe(&amp;sql));</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>This is a static checker only. It does not connect to a database, parse SQL, run Rails migrations or rewrite SQL automatically.</li><li>The operation model is intentionally small; safety rules are fixed and there is no custom rule or configuration API beyond the allowlist.</li><li>Reasons and alternatives are static strings tailored to the operation category, not specific table or column analysis.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/strong-migrations">strong-migrations guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/strong-migrations">source on GitHub</a>, or the <a href="https://github.com/Bindles/strong-migrations/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+<p>Read the <a href="/docs/strong-migrations">strong-migrations guide</a> for install steps, the API table and tests. Browse the <a href="/map">port map</a>, the <a href="https://github.com/Bindles/strong-migrations">source on GitHub</a>, or the <a href="https://github.com/Bindles/strong-migrations/archive/refs/heads/main.tar.gz">source archive</a>. The original <a href="https://github.com/ankane/strong_migrations">strong_migrations gem</a> is on GitHub.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/strong-migrations">Read the strong-migrations guide</a> · <a href="https://github.com/Bindles/strong-migrations">Source on GitHub</a></p>
   </article>
 </main>

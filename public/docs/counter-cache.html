@@ -36,13 +36,14 @@
     <p class="sub" style="font-size:.95rem">
       <a href="https://github.com/Bindles/counter-cache">GitHub</a> ·
       <a href="https://github.com/Bindles/counter-cache#readme">README</a> ·
-      <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/blog/counter-cache-how-and-why">How and why</a> ·
+      <a href="https://github.com/magnusvk/counter_culture">Original gem</a> ·
+      <a href="/blog/counter-cache-how-and-why">How and why</a> ·
       <a href="https://github.com/Bindles/counter-cache/archive/refs/heads/main.tar.gz">Source archive</a> ·
       <a href="/map">Map</a>
     </p>
     <p class="toc"><strong>On this page:</strong> <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#api">API</a> · <a href="#behaviour-notes">Behaviour notes</a> · <a href="#errors-and-edge-cases">Errors and edge cases</a> · <a href="#detailed-examples">Detailed examples</a> · <a href="#divergences-and-limits">Divergences and limits</a> · <a href="#tests">Tests</a> · <a href="#license">License</a></p>
 <p>Counter caches for Rust, shaped like <code>counter_culture</code>: named counter columns, optional conditions on child attributes, increment and decrement, delta apply, atomic rebuilds and checked underflow errors.</p>
-<p><strong>Ports:</strong> the <code>counter_culture</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/magnusvk/counter_culture"><code>counter_culture</code></a> gem.</p>
 <p>Part of <a href="https://github.com/Bindles/bindles#rust-ports-rustports">#rustports</a>.</p>
 <h2 id="install">Install</h2>
 <p>Not on crates.io yet. Use a git dependency:</p>
@@ -100,6 +101,7 @@ assert_eq!(cache.count("comments_count", 11), 1);</code></pre>
 <pre><code>cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features</code></pre>
+<p>Tests cover increment and decrement, underflow and unknown-column errors, conditional configs, orphan handling and atomic rebuilds.</p>
 <h2 id="license">License</h2>
 <p>MIT. See <a href="https://github.com/Bindles/counter-cache/blob/main/LICENSE">LICENSE</a>.</p>
     <p class="back"><a href="/docs/">← All guides</a> · <a href="/map">Port map</a> · <a href="https://github.com/Bindles/counter-cache">Source on GitHub</a></p>

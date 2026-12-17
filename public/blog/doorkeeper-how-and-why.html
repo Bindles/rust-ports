@@ -34,9 +34,9 @@
     <h1>doorkeeper: how it works, and why</h1>
     <p class="sub">OAuth 2 provider core shaped like the doorkeeper gem: clients, scopes, codes, tokens, refresh and revocation.</p>
 <p>OAuth 2 provider core for Rust, shaped like the <code>doorkeeper</code> gem: clients, scopes, authorization codes, bearer tokens, refresh tokens, revocation and plain PKCE checks.</p>
-<p><strong>Ports:</strong> the <code>doorkeeper</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/doorkeeper-gem/doorkeeper"><code>doorkeeper</code></a> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>OAuth 2 provider core shaped like the doorkeeper gem: clients, scopes, codes, tokens, refresh and revocation. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<p>OAuth 2 provider logic is mostly token and client state rules, so this crate isolates the grant flows from Rails controllers and ActiveRecord. It gives Rust services a typed provider core for clients, scopes, authorization codes, access and refresh tokens and revocation.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use doorkeeper::Doorkeeper;
 
@@ -93,7 +93,7 @@ assert_eq!(server.refresh(&amp;refresh, "app", "secret", 201), Err(OAuthError::R
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>In-memory storage only; no database models, Rails controllers, routes, migrations or token secrets.</li><li>Predictable counter token values are not production-safe.</li><li>No implicit, password, device or token-exchange grants, no S256 PKCE, no dynamic client registration, consent screens, scopes registry or cleanup of expired records.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/doorkeeper">doorkeeper guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/doorkeeper">source on GitHub</a>, or the <a href="https://github.com/Bindles/doorkeeper/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+<p>Read the <a href="/docs/doorkeeper">doorkeeper guide</a> for install steps, the API table and tests. Browse the <a href="/map">port map</a>, the <a href="https://github.com/Bindles/doorkeeper">source on GitHub</a>, or the <a href="https://github.com/Bindles/doorkeeper/archive/refs/heads/main.tar.gz">source archive</a>. The original <a href="https://github.com/doorkeeper-gem/doorkeeper">doorkeeper gem</a> is on GitHub.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/doorkeeper">Read the doorkeeper guide</a> · <a href="https://github.com/Bindles/doorkeeper">Source on GitHub</a></p>
   </article>
 </main>

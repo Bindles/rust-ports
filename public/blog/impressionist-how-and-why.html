@@ -34,9 +34,9 @@
     <h1>impressionist: how it works, and why</h1>
     <p class="sub">Impression tracking shaped like the impressionist gem: records, unique views, per-user counts, has_seen and resets.</p>
 <p>Impression tracking for Rust, shaped like the <code>impressionist</code> gem: record views, count total and unique impressions, count per user, check <code>has_seen</code> and reset one record.</p>
-<p><strong>Ports:</strong> the <code>impressionist</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/charlotte-ruby/impressionist"><code>impressionist</code></a> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>Impression tracking shaped like the impressionist gem: records, unique views, per-user counts, has_seen and resets. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<p>Product analytics often only needs view counts, unique visitors and a per-user has_seen check, not a full analytics pipeline. This crate ports impressionist&#x27;s record and counter rules with resettable in-memory state.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use impressionist::Tracker;
 
@@ -74,7 +74,7 @@ assert!(!tracker.has_seen("post:1", None, None));</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>In-memory store only. There is no ActiveRecord integration, controller concern, bots filtering, IP geolocation, cache counter, time-window query or unique-view TTL.</li><li>Identity deduplication compares identifier strings only. There is no normalization of IP addresses or user identifiers.</li><li><code>has_seen</code> follows the gem-style rule of checking the user first and ignoring IP when a user is supplied.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/impressionist">impressionist guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/impressionist">source on GitHub</a>, or the <a href="https://github.com/Bindles/impressionist/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+<p>Read the <a href="/docs/impressionist">impressionist guide</a> for install steps, the API table and tests. Browse the <a href="/map">port map</a>, the <a href="https://github.com/Bindles/impressionist">source on GitHub</a>, or the <a href="https://github.com/Bindles/impressionist/archive/refs/heads/main.tar.gz">source archive</a>. The original <a href="https://github.com/charlotte-ruby/impressionist">impressionist gem</a> is on GitHub.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/impressionist">Read the impressionist guide</a> · <a href="https://github.com/Bindles/impressionist">Source on GitHub</a></p>
   </article>
 </main>

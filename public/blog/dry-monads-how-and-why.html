@@ -34,9 +34,9 @@
     <h1>dry-monads: how it works, and why</h1>
     <p class="sub">Result and Maybe monads shaped like dry-monads: map, and_then, or_else, unwrap and collection helpers.</p>
 <p>Result and Maybe monads for Rust, shaped like <code>dry-monads</code>: <code>DryResult</code> and <code>Maybe</code> with <code>map</code>, <code>map_err</code>, <code>and_then</code>, <code>or_else</code>, <code>unwrap_or</code>, <code>unwrap_or_else</code> and <code>ok_or</code>, plus <code>collect_results</code> and <code>try_fn</code>.</p>
-<p><strong>Ports:</strong> the <code>dry-monads</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/dry-rb/dry-monads"><code>dry-monads</code></a> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>Result and Maybe monads shaped like dry-monads: map, and_then, or_else, unwrap and collection helpers. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<p>Result and Maybe chains keep error handling explicit, but Rust callers still want monadic helpers that match the dry-monads flow. This crate provides lightweight Result and Maybe types with map, and_then, or_else, unwrap, collection and lift helpers.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use dry_monads::{DryResult, Maybe};
 
@@ -98,7 +98,7 @@ assert_eq!(stopped, DryResult::err("stop"));</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>No <code>do</code> notation macros, <code>Try</code> trait integration, <code>Either</code>, <code>List</code>, <code>Task</code> or <code>Validated</code> types.</li><li>These are two small enums with chainable helpers, not Ruby mixins and not a general effect system.</li><li>There are no async combinators or <code>From</code> conversions beyond the explicit constructors and <code>try_fn</code>.</li><li>Closures are synchronous and run only on the matching branch.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/dry-monads">dry-monads guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/dry-monads">source on GitHub</a>, or the <a href="https://github.com/Bindles/dry-monads/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+<p>Read the <a href="/docs/dry-monads">dry-monads guide</a> for install steps, the API table and tests. Browse the <a href="/map">port map</a>, the <a href="https://github.com/Bindles/dry-monads">source on GitHub</a>, or the <a href="https://github.com/Bindles/dry-monads/archive/refs/heads/main.tar.gz">source archive</a>. The original <a href="https://github.com/dry-rb/dry-monads">dry-monads gem</a> is on GitHub.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/dry-monads">Read the dry-monads guide</a> · <a href="https://github.com/Bindles/dry-monads">Source on GitHub</a></p>
   </article>
 </main>

@@ -34,9 +34,9 @@
     <h1>omniauth: how it works, and why</h1>
     <p class="sub">OmniAuth-shaped multi-provider authentication core: strategy registry, state and nonce checks, callback parsing.</p>
 <p>OmniAuth-shaped multi-provider authentication for Rust: a strategy registry, state and nonce checks, and callback exchange over a <code>Provider</code> trait.</p>
-<p><strong>Ports:</strong> the <code>omniauth</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/omniauth/omniauth"><code>omniauth</code></a> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>OmniAuth-shaped multi-provider authentication core: strategy registry, state and nonce checks, callback parsing. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<p>Rails apps plug many identity providers into one callback contract, so this crate ports that contract as a Provider trait with a strategy registry. It keeps state and nonce checks explicit and leaves HTTP redirects, sessions and token exchanges to the caller.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use omniauth::{AuthError, AuthHash, Provider, Registry, Session};
 use std::collections::HashMap;
@@ -121,7 +121,7 @@ assert_eq!(hash.info.get("name").map(String::as_str), Some("Ada"));</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>No HTTP redirects, middleware, Rails routes, session store, state/nonce generation, PKCE helpers or token exchange logic.</li><li>No provider-specific strategies are bundled; implement <code>Provider</code> for each identity service.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/omniauth">omniauth guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/omniauth">source on GitHub</a>, or the <a href="https://github.com/Bindles/omniauth/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+<p>Read the <a href="/docs/omniauth">omniauth guide</a> for install steps, the API table and tests. Browse the <a href="/map">port map</a>, the <a href="https://github.com/Bindles/omniauth">source on GitHub</a>, or the <a href="https://github.com/Bindles/omniauth/archive/refs/heads/main.tar.gz">source archive</a>. The original <a href="https://github.com/omniauth/omniauth">omniauth gem</a> is on GitHub.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/omniauth">Read the omniauth guide</a> · <a href="https://github.com/Bindles/omniauth">Source on GitHub</a></p>
   </article>
 </main>

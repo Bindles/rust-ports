@@ -34,9 +34,9 @@
     <h1>lograge: how it works, and why</h1>
     <p class="sub">Single-line request logs shaped like the lograge gem: base fields, parameter filtering, custom fields and level mapping.</p>
 <p>Single-line request logging for Rust, shaped like the <code>lograge</code> gem: base fields in fixed order, param filtering, custom fields, quoting and status-based levels.</p>
-<p><strong>Ports:</strong> the <code>lograge</code> gem.</p>
+<p><strong>Ports:</strong> the <a href="https://github.com/roidrage/lograge"><code>lograge</code></a> gem.</p>
 <h2 id="why-it-exists">Why it exists</h2>
-<p>Single-line request logs shaped like the lograge gem: base fields, parameter filtering, custom fields and level mapping. This port follows the original package's shape in Rust, keeps the API typed, and writes every divergence in the full guide.</p>
+<p>Default multi-line request logs are hard to search, so lograge turns each request into one structured line. This crate ports that formatter with ordered base fields, parameter filtering, custom fields and status-to-level mapping.</p>
 <h2 id="quick-start">Quick start</h2>
 <pre><code>use lograge::{LogLevel, Lograge, RequestLog};
 
@@ -87,7 +87,7 @@ assert_eq!(minimal.line, "event=job.finished");</code></pre>
 <h2 id="divergences-and-limits">Divergences and limits</h2>
 <ul><li>There is no logger backend, Rails middleware, controller parameter collection or JSON log formatter trait. The caller writes <code>LogLine.line</code> to the chosen logger.</li><li>Field names and values are plain strings, with no schema enforcement.</li><li>Zero runtime dependencies. MSRV 1.85.</li></ul>
 <h2 id="where-to-go-next">Where to go next</h2>
-<p>Read the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/docs/lograge">lograge guide</a> for install steps, the API table and tests. Browse the <a href="https://bindles-rust-ports-7k5h3q.freebuff.site/map">port map</a>, the <a href="https://github.com/Bindles/lograge">source on GitHub</a>, or the <a href="https://github.com/Bindles/lograge/archive/refs/heads/main.tar.gz">source archive</a>.</p>
+<p>Read the <a href="/docs/lograge">lograge guide</a> for install steps, the API table and tests. Browse the <a href="/map">port map</a>, the <a href="https://github.com/Bindles/lograge">source on GitHub</a>, or the <a href="https://github.com/Bindles/lograge/archive/refs/heads/main.tar.gz">source archive</a>. The original <a href="https://github.com/roidrage/lograge">lograge gem</a> is on GitHub.</p>
     <p class="back"><a href="/blog/">← All posts</a> · <a href="/docs/lograge">Read the lograge guide</a> · <a href="https://github.com/Bindles/lograge">Source on GitHub</a></p>
   </article>
 </main>

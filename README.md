@@ -13,6 +13,8 @@ The original GEM workload plan and its mapping to the current boards live in
 [WORKLOAD.md](WORKLOAD.md). The single detailed list of every port is the unified catalog: <https://bindles-rust-ports-7k5h3q.freebuff.site/catalog>
 (also linked from the map, docs index and blog index).
 
+The next wave plan for the JavaScript ecosystem (20 candidate packages with free crate names) is in [TOP20-JS.md](TOP20-JS.md).
+
 ## Live site
 
 <https://bindles-rust-ports-7k5h3q.freebuff.site>
